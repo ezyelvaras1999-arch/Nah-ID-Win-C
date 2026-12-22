@@ -1,0 +1,43 @@
+NahIDWin 0.31.0 - o que mudou e como testar
+=============================================
+
+1) DESLIGAR / REPARAR / DESINSTALAR (causa encontrada)
+   Quando um NPC entrava em combate, o mod dava-lhe feiticos do Inpa (e, pelo SPID, o perk de bloqueio). Isso fica gravado no save para sempre:
+   desligar o mod nao retirava nada, por isso os NPCs continuavam a agir. Agora:
+   - O script guarda quem recebeu feiticos/perk (ate 128 NPCs, fica no save) e, ao desligar o mod, reparar ou desinstalar, retira tudo a todos eles.
+   - O perk de bloqueio dos NPCs deixou de ser dado pelo SPID (a todos, sempre): e dado pelo mod so a quem combate e so com o mod ligado.
+   - APAGA o ficheiro NahIDWin_DISTR.ini do teu pacote privado (e o SPID ja nao e preciso para este mod). A tools/merge_inpa.py ja nao o escreve.
+   - Limite honesto: NPCs que receberam feiticos em versoes ANTERIORES a esta nao estao na lista e nao podem ser limpos pelo script. Em saves antigos,
+     o melhor e usar Reparar e depois nao voltar a ligar naqueles NPCs (ou testar com save limpo).
+   - Botao "Reparar jogo / Preparar para desinstalar": agora pede confirmacao, mostra "A processar...", desliga tudo e abre uma janela com o relatorio
+     (quantos NPCs foram limpos). Se a janela disser que nao respondeu a tempo, carrega outra vez.
+
+2) EXECUCAO LIGADA A POSTURA (modos Vanilla/VioLens e Vanilla/VioLens + animacao)
+   A quebra de postura abre a janela (Posture BleedOutSeconds) e o PROXIMO golpe do jogador nesse alvo chega ao motor como golpe letal e marcado como fatal;
+   o jogo (ou o VioLens) toca a animacao. Ja nao depende da vida do alvo nem do perk do Inpa.
+   - O VioLens ainda faz o seu proprio sorteio: no perfil que vem com o Inpa o "Killmove Chance" e 50. Poe 100 no menu do VioLens e desliga
+     "Last Enemy Restriction" (e "Ranged Last Enemy Restriction"). Sem isto o golpe letal pode matar sem animacao.
+   - Os mods que vencem o VioLens na ordem dos plugins continuam a poder bloquear a animacao: poe o VioLens depois deles.
+   - Gigantes, chefes e dragoes: so com "Executar gigantes/dragoes" ligado (como antes).
+
+3) TECLA E (nova opcao, ligada por omissao)
+   Com um alvo de postura quebrada ao pe de ti (alcance 250, ajustavel), premir E executa-o: animacao pareada (idle de killmove da tua arma) ou, em
+   gigantes, o script de execucao. Serve para quando o golpe seguinte nao executou. Sem alvo quebrado o E funciona como sempre.
+   Menu: Vidas extra e Execucao > "Executar com a tecla Ativar (E)" e "Alcance da tecla de execucao". Ini: [Execution] KeyActivate, KeyRange.
+   Funciona em todos os modos de execucao menos "Desligado" e "Inpa original".
+
+4) INVENTARIO DO INPA (para refazer tudo com ficheiros nossos)
+   O ESP do Inpa tem: 2 quests (zzzSekiro_qst, zzzSekiro_MCM_qst), 5 perks (player_behavior, ParryUp, player_npc, penril, npc_block),
+   44 efeitos magicos com script e 33 scripts .pex (player_main/2/3, player_parry/2/3/4/timer, npc_main/2, npcally_main, npc_parry/2/damage/Recoil,
+   stagger1/2/N1/N2/FF, poisebreak/2, posturedamage/_block/_2b, postureregen_damage, perilous_start/slowtime, script_execution, sneak_execution,
+   cloak, resurrection, reflect_Ward, MCM).
+   Ja substituimos: MCM (o nosso), estamina, stagger e a decisao de postura/poise (DLL), execucao (DLL + Bridge), cloak (os NPCs recebem os feiticos ao
+   entrar em combate). Falta decidir, um a um, o que a DLL pode fazer sozinha e o que se funde num unico script nosso: o plano e comecar pelos de NPC
+   (npc_main/2, npcally_main, npc_parry*) porque sao os que ficam nos NPCs depois de desligar. Isto precisa de um passo proprio (ler cada script), nao foi feito aqui.
+
+5) NPC PARADO A OLHAR / BLOQUEAR SEM ATACAR
+   O vigia de recuperacao (0.30.0) dispara no log, mas ainda nao se provou que levanta o NPC. Sem log de um caso concreto nao mexi nisto.
+   Quando acontecer: anota a hora aproximada e manda o log logo a seguir.
+
+6) COMPILACAO
+   build.yml corre so manualmente (Actions > Run workflow). Stubs novos: Perk.psc, AddPerk/RemovePerk (Actor), ShowMessage/SetTextOptionValue (SKI_ConfigBase).

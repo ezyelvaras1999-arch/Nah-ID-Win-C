@@ -1,0 +1,23 @@
+NahIDWin 0.29.6 - ficheiros alterados
+
+O QUE MUDA
+1. Stagger do Maxsu feito pela DLL, no mesmo frame, sem Papyrus: a DLL escreve msl_staggerLevel e msl_staggerDirection
+   (as variaveis que escolhem a animacao) e envia staggerStart logo a seguir. Tambem converte os staggers do proprio jogo
+   (golpes normais), para a animacao certa em vez de ser sempre a mesma.
+   NAO usa nenhum endereco fixo: encontra as funcoes pela forma do codigo e so as usa depois de um autoteste (escreve um valor
+   e le de volta no jogador). O resultado aparece UMA vez no NahIDWin.log ao carregar o jogo:
+     "graph variables: verified (...)"            -> funciona
+     "graph variables: could not be verified ..."  -> nao funciona neste jogo; o stagger continua como na 0.29.5
+2. NPC livre durante a animacao de execucao: corrigido (o tipo de stagger era sobreposto quando poise e postura quebravam no mesmo golpe).
+3. Estamina: o cursor "regeneracao em combate" agora altera mesmo a regeneracao (150 = valor da tabela por armadura).
+   As linhas de estamina do Inpa (game settings) sairam do MCM.
+4. MCM: sai o interruptor "Eventos de behavior (POISE)"; a DLL ignora [Stagger] Behavior.
+
+IMPORTANTE
+- Usa o behavior ORIGINAL do Maxsu (nao o editado que te mandei, que fazia o jogo ficar no logo).
+- O bloqueio que trava depois de um golpe sem stagger NAO foi tocado: a causa ainda nao esta provada. Se continuar,
+  manda o log (o diagnostico ja vem ligado) logo depois de acontecer.
+- Se o log disser "could not be verified", manda-me o log inteiro: acrescento a leitura de mais bytes para identificar a funcao certa.
+
+INSTALAR: copiar por cima (DLL + scripts .pex compilados pelo GitHub Actions + ini). O .ini antigo funciona; apaga o ficheiro
+de definicoes do MCM se o menu parecer desatualizado (o numero da tabela mudou para 20).

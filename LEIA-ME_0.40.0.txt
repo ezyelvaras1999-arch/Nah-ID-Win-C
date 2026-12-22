@@ -1,0 +1,28 @@
+NAH-I-D-WIN 0.40.0 - Fase 1 (ParryCore jogador + KHA-OS API v2)
+
+O QUE MUDOU
+1. Novo modulo ParryCore.h (script-free, baseado na arquitetura do Parry-for-all):
+   - Separacao entre Parry Normal (WindowMs=300) e Parry Perfeito (PerfectWindowMs=120).
+   - Estrutura por ator (ActorState) ja pronta para ligar NPCs na Fase 2 (NpcEnabled=0 por omissao).
+   - Corrige o bug antigo em que ParryWindowActive ignorava CooldownMs e RequireHeld.
+   - Veredicto unico no HitHook (LatchHitResult / PeekHitLatch): o OnHit le exatamente o que o HitHook decidiu, acabando com a dessincronia entre dano zerado e som/VFX.
+   - ClearAll() ao carregar save ou iniciar novo jogo.
+
+2. Integracao inicial KHA-OS API v2 (KhaosAPI.h + KhaosHost.h):
+   - NahIDWin.dll passa a exportar KHAOS_Query, KHAOS_SetHosted, KHAOS_ToggleMenu, KHAOS_IsMenuOpen, KHAOS_RenderFrame e KHAOS_ProcessWndProc.
+   - O painel D3D9 completo de configuracao (estilo RunicKhaosMenu.inl, gravando direto no NahIDWin.ini e removendo o MCM) entra na Fase 2.
+
+3. Correcoes tecnicas:
+   - HookPlayerUpdate agora respeita g_cfg.tickMs (16..250 ms) do [Performance] Mode em vez do valor fixo 30 ms.
+   - Removida a chave residual RageDurationMult do NahIDWin.ini.
+   - build.yml e NahIDWin.vcxproj atualizados com ParryCore.h, KhaosAPI.h e KhaosHost.h.
+
+COMPILAR
+- Envie os ficheiros atualizados para o repositorio e execute o workflow manual no GitHub Actions (VS2022 / Win32 / SKSE 1.7.3).
+- Nota: nesta maquina de analise nao ha compilador MSVC/SKSE Win32; o primeiro teste de compilacao sera no GitHub Actions.
+
+TESTE RECOMENDADO (NO JOGO)
+1. Confirma no NahIDWin.log a versao "0.40.0 (Phase 1: ...)".
+2. Testa parry rapido (deve registar "PARRY [PERFECT]" no log) e parry normal ("PARRY [NORMAL]").
+3. Confirma que manter o bloqueio ou carregar repetidamente dentro de CooldownMs=200 nao reabre a janela de parry.
+4. Confirma que com o KHA-OS instalado o plugin "NahIDWin" aparece na lista de mods hospedados (categoria Combat).

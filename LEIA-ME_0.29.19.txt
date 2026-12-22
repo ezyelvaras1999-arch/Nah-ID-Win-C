@@ -1,0 +1,15 @@
+NahIDWin 0.29.19 - ficheiros alterados (entrega unica)
+
+INSTALAR: NahIDWin.cpp -> GitHub Actions (DLL); NahIDWinBridge.psc e NahIDWinMCM.psc -> compilar os .pex; NahIDWin.ini substituir. Grava e carrega um save (o MCM mudou).
+
+O QUE MUDOU
+1) MENU APLICADO AO CARREGAR. Ate agora as abas (Facil/Normal/Dificil ou os valores manuais) so eram aplicadas ao fechar o menu; ao carregar um save ficavam os valores velhos do .ini (foi o que deixou o custo de golpe dos humanos a 6%). Agora, em cada carregamento de save, todas as abas sao reaplicadas: abas em Facil/Normal/Dificil recebem os valores novos do preset; abas em modo MANUAL mantem os valores manuais guardados (se a aba Estamina estiver em manual com um valor antigo, passa-a para Normal uma vez).
+2) ESTAMINA DE NPC.
+   - NPC com arma: golpe normal 14% (referencia peso 10, como antes), golpe forte x2.0, bash x1.5 (pago quando acerta). Por dificuldade: golpe 20/14/10, forte 2.2/2.0/1.8, bash 1.7/1.5/1.3.
+   - Criaturas e gigantes (mesmo com clava) = um so grupo: golpe normal 25% da estamina maxima, forte 45% (Facil 35/60, Dificil 18/32). Bash = golpe normal.
+   - So criaturas e gigantes: depois de atacar ou bloquear a estamina nao regenera durante 1.5 s (menu: pausa da regeneracao, 0 = desliga). A DLL repoe o valor pago a cada ~60 ms; sem Papyrus. Humanos mantem a regeneracao normal.
+3) EXECUCAO. Novo modo 'Inpa original' (Mode=5): a nossa execucao fica desligada e o Inpa decide, com as mesmas modalidades do menu dele: Dano aumentado x5 / VioLens com dano letal / VioLens com animacao de script / so animacao de script / so dano letal, mais a execucao furtiva (desligada / dano aumentado / animacao de script). A postura quebrada continua a lancar o poisebreak do Inpa. Os modos 1-4 (incluindo Kokusen) ficam como estavam.
+   Observacao: o perfil de VioLens que vem com o Inpa tem 'Killmove Chance 50' e 'Last Enemy Restriction 1' (execucao so no ultimo inimigo). Se o VioLens nunca dispara, confere estas duas opcoes no menu do VioLens.
+4) IMPETO (momentum). Armas pequenas (adagas; dual wield so se a mao esquerda for detectada) e punhos, jogador e NPC: cada golpe que acerta dentro de 1.2 s sobe um nivel (forte 1.5, bash 1.2); com 5 niveis o dano de poise E de postura chega ao teto (jogador x2.0; NPC 1.6/2.0/2.4 por dificuldade). Perde-se sem acertar durante a janela ou quando o poise de quem ataca cai abaixo de 50%. Armas pesadas nao ganham. Sem efeitos visuais nesta versao. Menu: aba Poise e Postura, bloco 'Impeto'.
+
+NAO MUDOU: poise e postura (formulas), stagger, Deflect, M2. Highlight fica para a proxima.

@@ -1,0 +1,28 @@
+NAH-I-D-WIN 0.38.0 - ficheiros alterados (na estrutura do repositorio):
+  nahidwin/NahIDWin.cpp
+  dist/Data/SKSE/Plugins/NahIDWin.ini
+
+NAO compilado aqui: o primeiro teste de compilacao e o GitHub Actions.
+Nao mexe no Papyrus nem no menu (versao interna do MCM continua 38). A execucao (M1/E) NAO muda nesta versao: esta em discussao.
+
+1. PARRY (MODO 0): O GOLPE APARADO JA NAO CAUSA DANO
+   - Causa do "1 de dano": o motor aplica a vida ANTES do gancho de dano da vida; o log mostrava "damage 7.0 -> -0.0 (parry)" e a vida descia na mesma.
+   - Agora o dano e zerado no gancho do golpe (0x006E4770), antes de o motor o aplicar (o mesmo ponto onde o dano do Kocho provou funcionar).
+     Condicao igual a que o mod ja usava: janela do parry (desde o botao de bloqueio) + atacante a frente + nao e um feitico refletido.
+   - So no Modo 0 ([Inpa] Mode=0, que e o valor do .ini novo) e com [Parry] NoDamage=1.
+   - Log: "PARRY: hit damage X zeroed before the engine applied it" (max 12 linhas). Tambem o gancho do golpe passa a instalar-se para isto.
+
+2. EXAUSTAO DO JOGADOR: NAO PRENDE O CONTROLO (volta ao sistema anterior), SO O SELF POISE BREAK PRENDE O ATAQUE
+   - Exausto: as penalidades de sempre, e podes continuar a bater. Insistir em bater exausto gasta poise (SelfPoiseLight/HeavyPercent); quando o poise acaba
+     vem o SELF POISE BREAK (stagger) e ENTAO o botao de ataque (mao direita, normal e forte) fica preso durante o tempo de bloqueio do jogador
+     ([StaggerLock] SecondsPlayer, 2,0 s). O bloqueio (botao esquerdo) e o bash com a guarda levantada passam sempre.
+   - Mesmo gancho de entrada da 0.37.0 (AttackBlockHandler::ProcessButton). Chave: [Exhaustion] BlockAttackInput=1.
+
+3. EXAUSTAO DO NPC: IGUAL AO JOGADOR
+   - Stagger de NIVEL 2 (medio) em vez do grande que o atirava ao chao: [Behavior] ExhaustAnim=2 (por omissao no codigo e no .ini).
+   - Depois o NPC fica sem atacar durante [Exhaustion] NpcSeconds (como a 0.37.0): eventos de ataque engolidos; ainda pode levantar a guarda.
+
+TESTE SUGERIDO:
+   - Parry no Modo 0: ao aparar um golpe a vida nao deve descer nada. Se descer, manda o log (procura "PARRY: hit damage").
+   - Exausto: bater varias vezes ate ao self poise break; durante os ~2 s seguintes o botao de ataque nao responde.
+   - NPC exausto (floor de estamina a 0): stagger medio e uns segundos sem atacar.

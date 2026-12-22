@@ -1,0 +1,37 @@
+NAH-I-D-WIN 0.35.0 - ficheiros alterados (na estrutura do repositorio):
+  nahidwin/NahIDWin.cpp
+  dist/Data/SKSE/Plugins/NahIDWin.ini
+  papyrus/src/NahIDWinMCM.psc
+  papyrus/src/NahIDWinBridge.psc
+  papyrus/src/NahIDWinNative.psc
+
+NAO compilado aqui: o primeiro teste de compilacao e o GitHub Actions.
+
+1. INTERRUPTOR (ligar/desligar no menu)
+   - O clique do menu passa primeiro pela DLL (nova funcao RequestSwitch): a DLL escreve ela propria o interruptor do save (zzzSekiro_MCM_turn)
+     e regista no log "MCM REQUEST: switch -> ON/OFF (global written by the DLL)". Assim o clique funciona mesmo que a propriedade do script do menu falhe.
+   - Se clicares e NAO aparecer nenhuma linha "MCM REQUEST" no log, o clique nem chegou a DLL (problema do menu/Papyrus). Manda o log nesse caso.
+   - O interruptor vem por omissao a 0 (desligado) no NahIDWin.esp: num jogo novo tens de ligar uma vez no menu.
+   - Menu que nao aparecia depois de atualizar por cima: a versao interna do MCM subiu para 38 (era 37 depois de eu ter mudado o numero de paginas).
+     A partir de agora a versao sobe sempre que o menu mudar de estrutura.
+
+2. KOCHO (antes "Zona", momentum do jogador)
+   - Novo nome: Kocho (ASCII, para o tipo de letra do jogo).
+   - O bonus de dano da arma passa a ser feito NO PROPRIO GOLPE, antes de o motor tirar a vida (campos +38 e +3C do golpe, como o Valhalla). Deixou de mexer nos GMST de dificuldade.
+     So conta para golpes do jogador que acertam (sem bloqueio).
+   - Prova no log: linhas "KOCHO-CHECK: ... hit total=X (scale xN) engine health damage=Y ratio R" (ate 12). Se o dano do golpe for mesmo o que o motor aplica,
+     o ratio fica quase igual com e sem bonus (por exemplo ~0,35 com a tua reducao de NPC). Se o ratio descer quando a escala sobe, o bonus nao chegou ao motor.
+
+3. EXECUCAO
+   - "Inpa original" saiu. Estilos: 0 Vanilla/VioLens (sem efeitos do mod), 1 Vanilla/VioLens + animacao de script, 2 Kokusen. Quem tinha Inpa original fica no 0.
+   - Os ficheiros do Inpa continuam no pacote privado (bloqueio e parry dependem deles) ate os nossos os substituirem.
+   - IMPORTANTE: o teu NahIDWin.ini antigo nao tem "Style" e tinha Mode=4: a DLL usa Kokusen mas o menu mostra Vanilla. Usa o .ini novo ou escolhe o estilo no menu.
+   - O codigo de "baixar a vida" ja tinha sido removido na 0.34.0.
+
+4. STAGGER SEM PAPYRUS
+   - O stagger de exaustao de NPC (quando acaba a estamina a bater) toca agora direto pelo grafo, como os outros staggers (antes 0,2 a 1 s pelo Papyrus). O Papyrus fica so de reserva.
+   - Ainda no Papyrus: BleedOut (resposta em ~30 ms), efeitos do parry, marca de execucao, Vidas extra e Furia. Para as proximas versoes.
+
+5. LOG: o registo "block input" passa a so premir/soltar (maximo 40 linhas).
+
+Teste sugerido: ligar o mod no menu e ver "MCM REQUEST" e "MOD SWITCH: ON" no log; bater em varios NPC com o Kocho alto e mandar as linhas KOCHO-CHECK.

@@ -1,0 +1,24 @@
+NAH-I-D-WIN 0.39.0 - limpeza (passo 1)
+
+O QUE SAIU (apagado do codigo, nao desligado)
+- Modo Inpa, Furia, Supremo Rage, HUD proprio (NahIDWinHUD.swf) e Empurrao.
+- Controlo de dificuldade herdado do Inpa no menu. O dano causado/recebido passa a ser
+  so [Health] TakenMult / DealtMult (no menu: Sistema). Era isto que fazia o dano subir.
+
+O QUE ENTROU
+- Seccao [Interruptores] no topo do ini (Mod, Player, NPCs, Posture, ... TrueHUD).
+- TrueHUD=0 desativado, 1 postura (a descer), 2 poise. Desativar exige reiniciar o jogo.
+- Predefinidos: ao escolher, aplicam logo; o menu mostra "Personalizado" se alterares
+  qualquer valor (no menu ou no ini). Ja nao reescrevem nada ao fechar o menu.
+- O estado do menu (abas abertas) fica em NahIDWin_menu.ini; o NahIDWin.ini deixa de ser
+  mexido por abrir/fechar seccoes.
+- ini muito mais curto: so ficam as chaves que o mod le.
+
+IMPORTANTE
+- Substitui o NahIDWin.ini (o antigo tem chaves que ja nao existem).
+- Teste num save limpo, ou pelo menos com o mod desligado antes de atualizar.
+- Teste do dano: [Health] DealtMult=0.1 e TakenMult=1.0.
+- O menu MCM e o Bridge ainda existem; saem na 0.40.0 (menu KHA-OS).
+- Os NPCs ja nao recebem scripts Inpa em combate; parry/stagger dos NPCs fica na DLL.
+  A limpeza do que resta (Perilous na DLL, postura quebrada sem Inpa) e a 0.39.1.
+- Compilacao so no GitHub Actions: se falhar, envia o erro.

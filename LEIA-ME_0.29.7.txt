@@ -1,0 +1,20 @@
+NahIDWin 0.29.7 - ficheiros alterados (so a DLL e a documentacao; os .pex/MCM da 0.29.6 ficam)
+
+POR QUE SO HAVIA UM STAGGER
+O behavior do Maxsu escolhe a animacao pelas variaveis msl_staggerLevel (1-4) e msl_staggerDirection. Para golpes normais em NPCs
+(e leves/medios no jogador) a DLL enviava so o evento staggerStart, sem definir o nivel: o grafo ficava sempre no nivel 1,
+para tras. Agora todos os staggers por golpe passam pelo mesmo caminho, que calcula nivel e direccao.
+ - Se o autoteste da DLL passar (ver o log): o nivel e escrito no mesmo frame, antes do evento (instantaneo).
+ - Se nao passar: usa o Papyrus (nivel certo, mas com o atraso de antes).
+
+O AUTOTESTE (UMA LINHA POR CANDIDATO NO LOG)
+Procura "graph variables:" no NahIDWin.log. Manda-me essas linhas (e as linhas "inner function" / "slot 10..13"): se
+"msl_staggerLevel is NOT reachable by name", o problema e outro (as variaveis do Maxsu nao ficam visiveis ao motor) e
+o proximo passo e declara-las no behavior de base por Nemesis.
+
+EXECUCAO
+Nao ha erro: a regra que combinamos usa a animacao vanilla/Valhalla/Kokusen so quando a vida restante do alvo e <= 30% da
+vida maxima; com mais vida entra o script. O log agora diz a vida do alvo em cada pedido de execucao
+("EXECUTION requested ... health X of Y, the lethal animation needs Z or less") para ver isso.
+
+BLOQUEIO PRESO DEPOIS DE UM STAGGER: nao mexi (e antigo, causa por provar).

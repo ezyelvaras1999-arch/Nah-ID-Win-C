@@ -1,0 +1,31 @@
+NahIDWin 0.30.0 - ficheiros alterados (entrega unica)
+
+INSTALAR: NahIDWin.cpp -> GitHub Actions (DLL); NahIDWinBridge.psc e NahIDWinMCM.psc -> compilar os .pex; NahIDWin.ini substituir. Carrega um save depois de instalar (o MCM mudou).
+
+1) LIGAR / DESLIGAR / REPARAR DE VERDADE
+- Antes havia dois interruptores (o do menu/Inpa e o da DLL) e o desligar era feito aos poucos pelo Papyrus. Agora a DLL decide uma vez e muda tudo de uma vez: ao DESLIGAR limpa os estados, para os ciclos, repoe os Game Settings que o mod mudou (todos, com os valores originais do jogo), retira as barras e deixa de ler teclas e de escrever no log; o Papyrus repoe velocidade, regeneracao e controlos. Ao LIGAR aplica tudo outra vez. Sem gravar, sem carregar, sem sair do jogo.
+- "Reparar / preparar para desinstalar" agora DESLIGA o mod e repara na hora. Depois podes gravar e desinstalar.
+- Menu como no Inpa: com o mod desligado so aparece o interruptor, o idioma e o botao de reparar (nada a cinzento). As outras paginas mostram so uma linha.
+2) EFEITOS SO DEPOIS DE CARREGAR O SAVE
+- Os Game Settings (dificuldade de vida, resistencias, custos de estamina) ja nao se aplicam ao arrancar o jogo nem logo ao carregar. Aplicam-se 3 s depois de o save assentar e so se o mod estiver ligado nesse save. Com o mod desligado nao se mexe em nada (antes mexia).
+- Se isto resolve o jogo que nao deixa gravar/arrombar e prende o HDT, so o teu teste diz. Se continuar, usa os interruptores de isolamento do [Debug] do ini (DisableNotifyHook, DisableHealthHook, DisableBlockStamina, DisableParryWindow) e [Performance] Mode=2 (sem o HUD proprio): liga um de cada vez, no mesmo save, e diz-me qual deixa gravar.
+3) ESTAMINA DE NPC (causa raiz)
+- O golpe do NPC era detetado a ler um estado interno de 60 em 60 ms e nao disparava (no log so havia custo "ao acertar"). Agora o custo vem do evento de animacao do proprio ataque (golpe normal / forte / bash), exato e sem leitura periodica. Os NPC presos (poise ou postura quebrados) nao pagam porque o ataque nem sai.
+- NPC com arma: normal 14%, forte x2.0, bash x1.5 (pagos ao iniciar). Criaturas e gigantes: normal 25%, forte 45%, bash = normal.
+- Regeneracao de criaturas e gigantes: a DLL segura o motor. Depois de atacar ou bloquear nao regeneram durante a pausa (1.5 s) e a seguir regeneram so 5% da estamina maxima por segundo (Facil 8, Dificil 3), ate 4 s sem atacar, quando volta ao normal. Agora corre a cada imagem e nao desiste em saltos grandes. (O Inpa faz isto pondo StaminaRate, indice 29, a 0; confirmei o indice no UESP mas nao o usei, porque um modificador que fica numa gravacao a meio da pausa deixaria a criatura sem regeneracao.)
+4) NPC PARADO SEM ATACAR
+- Suspeita forte: o script que levanta o NPC do bleedout (Papyrus, com espera) perde-se se gravares/carregares ou o Papyrus atrasar, e o NPC fica com a variavel de bleedout ligada ate levar outro stagger. Novo vigia: 1.5 s depois do tempo previsto, a DLL pede UMA vez ao Papyrus que o levante (log: "recover watchdog"). Se o log disser isto muitas vezes, a causa era esta.
+5) EXECUCAO VANILLA / VIOLENS
+- Modos 1, 3 e Inpa original: o golpe do jogador que leva o NPC a 35% de vida ou menos chega ao motor intacto (sem reducao de poise, de exaustao, etc.), para o jogo/VioLens decidir a execucao pela vida do alvo. No log aparece "vanilla execution (left untouched)".
+- Lembrete: o VioLens tem de ganhar aos mods que o impedem na ordem dos plugins, e o perfil do Inpa para VioLens traz "Killmove Chance 50" e "Last Enemy Restriction 1".
+6) NAO FEITO NESTA ENTREGA (precisa de ti)
+- Fundir os multiplicadores duplicados (ver auditoria abaixo): so o consigo fazer bem se decidirmos juntos o que fica.
+- M2: o BLOCK-LAG neste log estava bom (mediana 63 ms). Se o atraso voltar, usa os interruptores do ponto 2 para o isolar.
+- SPID/KID: o link veio partido; manda-o de novo.
+
+AUDITORIA - o que atua numa criatura, gigante e boss (valores por omissao)
+- Criatura media (aranha): poise e postura base pela massa/classe ([Classes] CreatureMediumMass 0.9, CreatureHeavyMass 1.5); dano de poise que ELA causa x CreatureDamageMult 0.55 ([Damage]); estamina: CreatureSwingPercent 25 / CreaturePowerPercent 45 / pausa 1500 ms / regeneracao 5 %/s ([NpcStamina], Facil-Normal-Dificil no menu).
+- Gigante/dragao (massa >= kbGiantMass): tudo o da criatura mais [BigCreatures] PoiseMult 1.5, PostureMult 1.75, PoiseRegenMult 0.55, PostureRegenMult 0.55, RageDurationMult 1.5, AttackClassNormal 2, AttackClassPower 3; dano que causa x GiantDamageMult; mesma estamina da criatura.
+- Boss ([BossList]): tudo o da criatura/gigante (se for grande) mais [Bosses] PoiseMult 1.35, PostureMult 1.35, 2 vidas, InvulnSeconds 3. Um gigante que e boss leva 1.5 x 1.35 no poise e 1.75 x 1.35 na postura.
+- Em cima de tudo: classe de ataque/defesa (DiffBase 1.5), PostureFloor, SeverePostureMult 2.0, Impeto (so armas pequenas/punhos), reducao de dano por poise ([PoiseReduction]) e as opcoes do hold.
+Proposta para a proxima entrega: um unico bloco "Criaturas e gigantes" (poise, postura, regeneracao, estamina, dano) e um bloco "Bosses" so com o extra, em vez de espalhar por [Damage], [Classes], [BigCreatures], [Bosses] e [NpcStamina].

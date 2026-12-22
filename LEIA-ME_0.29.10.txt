@@ -1,0 +1,17 @@
+NahIDWin 0.29.10 - ficheiros alterados: NahIDWin.cpp (DLL, compila pelo GitHub Actions), NahIDWin.ini, README.md
+
+PROBLEMA: no modo Vanilla/VioLens, com arma branca, o alvo morria mas sem a animacao de execucao. O motor escolhe o killmove a partir do golpe que ELE marcou
+como fatal (bit 0x20 nas flags do golpe); nos logs do Core todos os golpes que matam chegam assim. Aumentar o dano depois (0.29.9) ja era tarde.
+Com arco e magia o caminho e outro (por isso funcionavam).
+
+O QUE MUDA: novo gancho do golpe (006E4770, bytes verificados). Com a postura do alvo quebrada, o golpe do jogador chega ao motor marcado como fatal e o motor
+escolhe a animacao vanilla/VioLens pelas condicoes dele. Sem script, sem regra dos 30%.
+
+NOVAS CHAVES [Execution] (so no .ini, nao ha opcao no menu):
+  LethalAt=0  a quebra de postura abre a janela (tempo do bleedout) e o PROXIMO golpe teu e a execucao   (padrao)
+  LethalAt=1  o proprio golpe que quebra a postura e a execucao
+  FatalFlag=1 liga o gancho (0 desliga e volta ao comportamento da 0.29.9)
+
+COMO TESTAR: modo "Vanilla/VioLens" (ou Ambos), arma branca; quebra a postura de um inimigo e acerta-o outra vez enquanto ele esta de joelhos.
+Se nao tocar a animacao: poe LethalAt=1 e repete. Manda o log: as linhas "fatal flag (early/late)" mostram as flags antes e depois e os campos de dano.
+Nao uses o NahIDWinCore ao mesmo tempo (o mesmo gancho).

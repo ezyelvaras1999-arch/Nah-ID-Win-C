@@ -1,0 +1,20 @@
+NahIDWin 0.29.14 - ficheiros: NahIDWin.cpp (DLL), NahIDWinBridge.psc (Papyrus, precisa de compilar), README.md. O ini nao muda.
+
+EXECUCAO VANILLA/VIOLENS (modos 1 e 3): causa raiz encontrada.
+As animacoes de execucao do VioLens (VL_KillmovesRoot, Root00, RootLeft, RootLeftPower) so passam as condicoes do motor com DUAS coisas:
+ - o interruptor zzzSekiro_killmove do Inpa entre 1 e 2;
+ - o efeito poisebreak do Inpa ativo no alvo.
+O mod ligava o poisebreak, mas mantinha o interruptor SEMPRE a 0 (para o Inpa nao executar por conta propria). Por isso o motor nunca escolhia a execucao: era o bloqueio total que notaste.
+Agora, nos modos 1 e 3, o valor de repouso do interruptor e 1 (nos outros modos continua 0). Com 1 o Inpa faz exatamente o que fazes com so ele:
+o poisebreak imobiliza o alvo e o perk do Inpa torna letal o proximo golpe do jogador; o motor toca a execucao do VioLens/vanilla.
+Gigantes, dragoes e outras racas excluidas pelo proprio perk do Inpa continuam sem cair.
+
+DANO: nesses modos o mod ja nao mexe no dano. Retirado o golpe letal forcado e o multiplicador de guard break (GuardBreak DamageMult) na quebra de postura.
+Modo 3 (ambos): se o alvo e elegivel, vale o caminho acima; se nao, toca o script do Inpa como antes.
+Modo 4 (Kokusen): sem alteracoes.
+
+NOTA: a opcao "Modo de morte/animacao" do MCM do Inpa nao manda nestes modos; o mod repoe o valor de repouso ao carregar.
+Para confirmar no log: linhas LETHAL-SEEN e KILLMOVE-EVENT (maximo 15 cada).
+
+CORRECAO (log 0.29.14): o modo foi mudado com o jogo aberto e o interruptor so era posto ao carregar, por isso ficou a 0 ("Dano aumentado X5" do Inpa: o dano
+do motor passou de ~2,5 para ~12,7 sem o mod mexer nele). Agora o interruptor e reposto no modo certo a cada verificacao do Papyrus e imediatamente antes de cada poisebreak.

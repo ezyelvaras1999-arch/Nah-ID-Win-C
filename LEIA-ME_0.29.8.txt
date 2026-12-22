@@ -1,0 +1,14 @@
+NahIDWin 0.29.8 - ficheiros alterados
+
+1. VOLTA AO BEHAVIOR ANTIGO (Stagger Lock Behaviour). Repoe os ficheiros dele e tira o behavior do Maxsu do teu setup
+   (modernstaggerlock_behavior.hkx e o mod do Nemesis slmco, e corre o Nemesis de novo).
+   Motivo: o log mostrou que o jogo nao deixa escrever as variaveis do Maxsu (msl_staggerLevel nao e visivel ao motor).
+   O autoteste, as escritas msl_ e a conversao dos staggers do motor foram retirados.
+2. GIGANTES, DRAUGR, FALMER E ESPECTROS DE GELO NAO CAEM: o stagger por golpe, poise quebrado, knockback e exaustao
+   fica no maximo em "medio" ([Stagger] NoFallMaxLevel=2; 1 leve, 3 pesado, 0 desliga). Gigantes sao detectados pela massa
+   da raca; os outros pelo nome da raca (draugr / falmer / wraith). Ajoelhar (postura quebrada) continua.
+   [Stagger] NoFallBlockEngine=1: nesses alvos o staggerStart do proprio motor e filtrado (so passam os do mod, limitados),
+   porque eram os golpes fortes do motor que os faziam cair. Poe 0 se vires algum ficar parado sem reagir.
+3. BehindDirection continua 0.3 (valor do SLB).
+
+INSTALAR: DLL (GitHub Actions), NahIDWinBridge.pex (compilado), NahIDWin.ini (ou so acrescenta as duas linhas novas em [Stagger]).

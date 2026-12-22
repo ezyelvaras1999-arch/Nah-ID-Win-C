@@ -1,0 +1,15 @@
+NahIDWin 0.29.12 - ficheiros alterados: NahIDWin.cpp (DLL), NahIDWinBridge.psc (compilar), NahIDWin.ini, README.md
+SUBSTITUI o NahIDWin.ini (os valores novos de regeneracao e SuppressVanilla=1 estao la; se usas o teu, copia estas chaves).
+
+1. ESTAMINA SEM PAPYRUS NO CICLO: a DLL calcula a regeneracao (armadura, combate, poise, estamina baixa, exaustao) e decide o fim da exaustao a cada 250 ms.
+   So manda um evento ao Papyrus quando o valor muda. O ciclo do Papyrus ja nao le nem calcula nada de estamina.
+   Porque ainda ha uma escrita no Papyrus: o valor StaminaRateMult so e escrito sem adivinhar identificadores pelo proprio jogo (por nome).
+2. Game Settings de estamina (custos vanilla a zero, regeneracao em combate, atrasos) passam a ser aplicados e repostos pela DLL (linhas "stamina:" no log).
+3. REGENERACAO MAIS RAPIDA (valores por omissao): GMST combate 0.35->0.5, atraso maximo 5->2.5 s, atraso apos dano 0.5->0.25 s, pausa apos golpe 600->250 ms,
+   estamina baixa x0.85 (era 0.7), poise medio x0.9, poise baixo x0.8. Tudo continua ajustavel no menu/ini.
+4. STAGGER DO JOGO NO JOGADOR: SuppressVanilla=1 outra vez (o stagger do jogo so passa quando o poise o permite) mas NUNCA com o botao de bloqueio premido
+   (era assim que o bloqueio ficava preso). Causa do "stagger em todos os golpes": no 0.29.9 deixei SuppressVanilla=0.
+5. Papyrus: a guarda das execucoes cura-se sozinha ao fim de 12 s (uma espera cortada ja nao a deixa presa).
+6. Diagnosticos limitados (15 linhas): KILLMOVE-EVENT (o motor tentou uma execucao?) e LETHAL-SEEN (o que o mod fez a um golpe letal teu).
+
+NAO RESOLVIDO: a execucao vanilla. Faz o teste: modo Vanilla/VioLens, mata um humano de forma normal e manda o log. Procura as linhas LETHAL-SEEN e KILLMOVE-EVENT.

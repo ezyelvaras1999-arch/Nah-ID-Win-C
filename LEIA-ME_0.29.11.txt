@@ -1,0 +1,14 @@
+NahIDWin 0.29.11 - ficheiros alterados: NahIDWin.cpp (DLL, compila pelo GitHub Actions), NahIDWinBridge.psc (compilar), README.md
+
+OBJECTIVO: o Papyrus nao acumular pilhas que o jogo nao precisa (estamina, exaustao, eventos).
+
+O QUE MUDA
+1. DLL: se o script tem mais de 6 eventos de stagger sem resposta, os staggers leves/medios/pesados deixam de ser enviados (chegariam segundos depois do golpe).
+   Passa um evento de teste a cada 2 s para saber quando o script recupera. Postura quebrada, queda e exaustao nunca sao descartados.
+2. Papyrus: retirados 10 registos de eventos de animacao que nao faziam nada (recoil, ragdoll, GetUp, bleedOutStart, KnockDown, staggerStop). Tambem nos saves antigos.
+3. Papyrus: sem combate nem exaustao ha 20 s, o ciclo passa de 2.5 s a 10 s. Um golpe, stagger, inimigo novo ou exaustao acorda-o logo.
+4. Papyrus: no maximo 3 brilhos de furia de NPC ao mesmo tempo (cada um segura uma pilha enquanto espera). Efeito so visual.
+5. Log de arranque: nova linha "execution: mode=.. kokusenAnim=.. lethal=.. lethalAt=.. fatalFlag=.." para saber o modo de execucao em uso.
+
+EXECUCAO VANILLA - TESTE: Modo = Vanilla/VioLens (ou Ambos), Kokusen NAO, quebrar a postura de um humano e acertar-lhe com arma branca.
+Se nao tocar killmove, poe LethalAt=1 no .ini e manda o log (aparecem as linhas "fatal flag (early/late)").

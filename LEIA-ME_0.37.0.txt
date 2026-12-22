@@ -1,0 +1,31 @@
+NAH-I-D-WIN 0.37.0 - ficheiros alterados (na estrutura do repositorio):
+  nahidwin/NahIDWin.cpp
+  dist/Data/SKSE/Plugins/NahIDWin.ini
+
+NAO compilado aqui: o primeiro teste de compilacao e o GitHub Actions.
+Nao mexe no Papyrus nem no menu (versao interna do MCM continua 38). O parry NAO muda nesta versao (primeiro estudo, e tu testas o Modo 0).
+
+1. JOGADOR EXAUSTO NAO ATACA (na raiz: o botao nem chega ao jogo)
+   - Gancho no handler de entrada do jogo: AttackBlockHandler::ProcessButton (slot 4 da vtable 0x010D451C, funcao 0x00774CB0).
+     Verificado no TESV.exe 1.9.32: a DLL confere os bytes da funcao e so instala se coincidirem.
+     Log ao arrancar: "attack input hook: slot 010D452C chained to ... (exhausted player: the right attack button is held back)".
+     Se aparecer "NOT installed", o gancho nao ficou e o jogador exausto continua a bater: manda o log.
+   - Enquanto o jogador esta exausto, a pressao e o "segurar" do botao "Right Attack/Block" (ataque normal e forte) sao ignorados:
+     sem animacao, sem custo de estamina, sem "SELF POISE BREAK" (nao ha golpe).
+   - Passam sempre: soltar o botao, o bloqueio (botao esquerdo) e o ataque com a guarda levantada (bash). A mao esquerda nao e tocada.
+   - Quando a exaustao acaba o ataque volta sozinho.
+   - .ini: [Exhaustion] BlockAttackInput=1 (se a chave nao existir no teu .ini, a DLL usa 1). BlockActions=0 (o metodo antigo por eventos de animacao) fica como estava.
+   - Nao ha linhas de diagnostico novas da exaustao (regra tua).
+
+2. NPC EXAUSTO NAO ATACA E JA NAO LEVA STAGGER (a queda ao chao)
+   - O stagger de exaustao do NPC (os dois caminhos: ao gastar a estamina a bater e ao levar um golpe sem estamina) foi retirado.
+   - Em vez disso o NPC exausto fica sem atacar nem fazer bash durante [Exhaustion] NpcSeconds (5 s por omissao): os eventos de ataque sao engolidos
+     como ja acontecia com o poise/postura quebrados. Continua a poder levantar a guarda.
+   - Continua a recuperar a estamina ate NpcRecoverPercent e a levar o dano a mais durante a exaustao.
+   - Log: "EXHAUSTION: victim=... ran out of stamina (no attacks for 5.0 s)" e, com diag, "NPC held: swallowed ..." (ja existente, max 12).
+
+NOTA: NpcStaminaFloorPercent > 0 impede o NPC de chegar a zero (nao ha exaustao de NPC); poe 0 para a testar.
+
+TESTE SUGERIDO:
+   - Jogador: esgota a estamina a bater; deves ficar sem conseguir atacar (nem forte) ate a exaustao acabar; o bloqueio continua a funcionar.
+   - NPC (floor a 0): o NPC fica sem atacar uns 5 s em vez de cair para tras.

@@ -1,0 +1,24 @@
+NahIDWin 0.29.17 - ficheiros alterados (entrega unica)
+
+COMO INSTALAR
+- NahIDWin.dll: GitHub Actions (compilar NahIDWin.cpp). Papyrus: compilar NahIDWinBridge.psc e NahIDWinMCM.psc e substituir os .pex.
+- NahIDWin.ini: substituir (novas chaves: [PoiseHold] Style/MarkExecution, [Posture] PlayerBleedReaction; novos valores de custo).
+- Grava e carrega um save para o MCM novo ser lido.
+
+O QUE MUDOU
+1) Postura quebrada (BleedOut): como o Valhalla Combat, a variavel do grafo IsBleedingOut e ligada ANTES do evento BleedoutStart e desligada antes do BleedoutStop. O log da 0.29.16 mostrava "bleedout accepted=False": o evento era enviado mas o NPC continuava a bloquear/atacar.  Mantem-se o poisebreak do Inpa e a marca de execucao.
+2) Poise quebrado (Stun): UM stagger do tamanho da arma (leve = medio, forte = grande) e o alvo fica imovel durante 3.0 s (o tempo do Valhalla; antes 4.5 s). Imobilizacao como no Inpa: o Papyrus baixa SpeedMult a 0.01 e repoe no fim (evento NahIDWin_Freeze). Acabou a repeticao da animacao a cada 900 ms: o evento de repeticao e o stagger vanilla de criaturas deixaram de repetir; um golpe novo so repete a animacao passado RepeatMs (1500 ms).
+   Aviso: se gravares o jogo durante os 3 s de imobilizacao, o NPC grava SpeedMult 0.01. Evita gravar em plena luta.
+3) MCM (aba Stagger, bloco Poise quebrado): "Estilo: ajoelhar (BleedOut)" (desligado = Stun), "Poise quebrado marca para execucao" (abre a janela de execucao do Inpa), tempo preso, intervalo minimo. Aba Poise/Postura: "Postura quebrada do jogador: ajoelha" (BleedOut do jogador, sem controlo durante o tempo do BleedOut; desligado = so o stagger grande).
+4) Estamina do golpe do jogador: so as armas de duas maos ficam mais baratas (espada 2M x1.6 -> x1.3; machado/martelo 2M x1.8 -> x1.45). Peso 24 com 2M: 41.4 -> 33.4. Armas leves, adagas e maos livres iguais.
+5) Estamina dos NPC: o log mostrava que humanos e aranhas pagavam, mas so 6% da reserva (4 de 70 num humano). SwingPercent 6 -> 14 (Facil 20 / Normal 14 / Dificil 10), CreatureSwingPercent 6 -> 14, CreaturePowerPercent 20 -> 30. Bloqueio inalterado (22%). Regeneracao dos NPC igual ao jogo. Reserva continua desligada por omissao.
+
+NAO INCLUIDO (a discutir)
+- Mecanica de "momentum" para armas leves contra gigantes.
+- Reforma do MCM (primeiro o inventario de todas as opcoes).
+- Atraso do M2, HITCH e BLOCK-LAG: ainda sem causa confirmada.
+- Execucao em humanos: re-testar com estamina cheia.
+
+VERIFICAR NO TESTE
+- Log: "POSTURE BREAK -> BLEEDOUT" seguido de "bleedout accepted=True". Se continuar False, enviar o log.
+- Poise quebrado: um so stagger, NPC parado 3 s, depois livre. O NPC ainda pode bloquear/atacar parado: se acontecer, diz-me.

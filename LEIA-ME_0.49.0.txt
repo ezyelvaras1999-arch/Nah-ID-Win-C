@@ -1,0 +1,46 @@
+NAH-I-D-WIN 0.49.0  (base: 0.48.8 do utilizador)
+
+COMO USAR
+- Este zip e o repositorio completo (so troquei/removi o que esta listado abaixo). Substitui o repositorio e corre o workflow do GitHub Actions
+  (KHA_OS para o menu KHA OS; MCM para o menu MCM). Nao consegui compilar aqui: o primeiro teste de compilacao e o do Actions. Se der erro, manda o texto do erro.
+- IMPORTANTE (o teu NahIDWin.ini ja existente nao e sobrescrito): confirma no menu KHA OS
+    * Stagger > "Modo de stagger" = Nativo (DLL)   (o teu ultimo log mostrava staggerMode=0 = Papyrus, lento: 250-650 ms)
+    * Parry > Janela = 1200 ms, Janela perfeita = 150 ms  (o log antigo tinha 2000/1000: tudo era "perfeito")
+    * Dano refletido (magia) = 35%
+  ou apaga o NahIDWin.ini para ele ser criado de novo com os valores novos.
+- Instala tambem o NOVO patch Nemesis fundido (zip a parte): POISE + stglck + SBF juntos.
+
+O QUE MUDOU
+1. Bloqueio vem do grafo (acaba o parry/deflect com magia na mao)
+   - O jogo e quem diz se o bloqueio foi aceite: resultado do blockStart enviado ao grafo, SBF_BlockStart / blockStartOut. Sem isso, nao ha parry nem deflect.
+   - Graca de 120 ms depois do botao (o blockStart chega ao grafo 60-95 ms depois), so se o grafo nao tiver recusado.
+   - Janela de parry: omissao 1200 ms (maximo 2000). Parry perfeito: omissao 150 ms (nunca maior que a janela).
+2. Deflect (magia) - modo DLL por omissao; [Magic] DeflectMode=1 volta ao modo Papyrus (Ward do ESP)
+   - Com a defesa levantada o efeito hostil NAO e criado (sem ticks). O custo de magicka usa o dano total do efeito (magnitude x duracao, ate 10 s) com minimo [Magic] DeflectMinDmg=6; a mesma magia repetida em 300 ms (concentracao) nao paga de novo.
+   - Efeitos que acertaram ANTES de levantares a defesa: ao levantar (grafo aceita o bloqueio) sao dissipados ([Magic] DeflectDispelOnRaise=1), pelo Papyrus (evento NahIDWin_Dispel -> Actor.DispelSpell). Os ticks que restarem sao tratados 8 s (antes 1-2,5 s).
+   - Dano refletido: [Magic] DeflectReflectPct = 35% por omissao (0-100). Pode matar o conjurador ([Magic] DeflectCanKill=1; 0 = deixa 1 de vida).
+   - NAO feito nesta versao: faiscas/magia refletida a sairem da arma/escudo (hoje sai da raiz do personagem). Preciso de testar MoveToNode / no do esqueleto: fica para a 0.49.1.
+3. Stagger/poise
+   - [Stagger] NoFallMaxLevel: 0 = sem limite (omissao); 1-3 = gigantes, Draugr, Falmer e espectros nao passam desse nivel (no menu KHA OS, aba 4).
+   - NPC com poise/postura quebrados nao ataca durante TODA a quebra (antes so nos ultimos 700 ms).
+   - LightCooldownMs 600 / LightCooldownPlayerMs 1800 (valores 0.39.0).
+   - Novo no SUMMARY do log: "poise events accepted=N refused=N" (eventos poise_* aceites/recusados pelo grafo).
+   - StaggerMode por omissao = 1 (Nativo/DLL).
+4. Perilous para TODOS os NPC, disparado pelo evento de inicio de golpe (attackStart / attackPowerStart / bashStart), sem precisar de ter trocado golpes antes. Chance: [Perilous] ChancePercent (normais) / BossChancePercent.
+5. Ataque/arco/estamina: o botao de ataque direito vem do input do jogo (Right Attack/Block), nao do rato cru: funciona com comando e teclas remapeadas. Ataque forte continua por eventos (SBF_PowerAttackStart / attackPowerStart*).
+6. Diagnostico (limitado): linha ONHIT-FAULT agora diz stage=N (ponto de OnHit onde falhou) e module=... (DLL onde a excecao ocorreu). Serve para encontrar porque "faults" sobe a cada golpe aplicado. Manda o log.
+7. Higiene
+   - Versao unica: #define NAHIDWIN_VERSION "0.49.0" (NahIDWin.cpp); Bridge, ini e README alinhados.
+   - Removido dist/Data/Interface/NahIDWinHUD.swf (HUD antigo).
+   - Removidas chaves mortas: [Health] TakenMult/DealtMult e [Interruptores] Health (o dano e a dificuldade vivem em [Difficulty]).
+   - MCM: GetVersion 39 -> 40 (itens mortos removidos). As opcoes novas so estao no menu KHA OS.
+
+POR FAZER (0.49.1)
+- SBF: usar eventos SBF_* para os restantes problemas (ataque/guarda/stagger do NPC) e testar o patch fundido.
+- Origem das faiscas/magia refletida na arma/escudo; HUD com ENB; HDT/lockpick/skills; regen de estamina duplicada (a confirmar).
+
+TESTE RECOMENDADO
+1. Log: primeira linha "NahIDWin 0.49.0".
+2. Magia na mao + M2: nao deve haver "PARRY" nem "DEFLECT".
+3. Bloquear espada/magia de NPC: deve aparecer "parry check ... game blocked=1".
+4. Procura "poise events accepted/refused" no SUMMARY e "ONHIT-FAULT ... stage=".

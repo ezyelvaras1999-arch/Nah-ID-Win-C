@@ -1,0 +1,38 @@
+NahIDWin 0.29.16 - ficheiros alterados (entrega unica)
+
+COMO INSTALAR
+- NahIDWin.dll vem do GitHub Actions (compilar com NahIDWin.cpp desta entrega).
+- Papyrus: compilar NahIDWinBridge.psc e NahIDWinMCM.psc (Actions) e substituir os .pex.
+- NahIDWin.ini: substituir (tem as seccoes novas). Se preferires manter o teu, copia as seccoes [Poise] (ClassMult1-3), [PoiseRace], [PoiseReduction], [PoiseHold], [Block] ResendAfterStagger e os valores [Stagger] Behavior=1, [Behavior] PoiseBreakAnim=3, [Knockback] Enabled=0, [Stamina] PowerMult=1.40.
+- Data\Scripts\zzzSekiro_*.pex (6 ficheiros): substituem os do pacote privado (so mudou o nome do actor value de limpeza).
+- O stagger por eventos precisa do behavior "NahIDWin Behavior" (Nemesis, pacote V2) instalado e do Nemesis executado.
+- Depois de instalar, grava e carrega um save para o MCM novo ser lido (o aviso de propriedades antigas desaparece depois de gravares com esta versao).
+
+O QUE MUDOU
+1) Stagger por eventos poise_* (Nemesis): Behavior=1 por omissao (antes estava fixo a 0 no codigo). Leve/medio/grande/enorme, e *_fwd quando o golpe vem por tras. O jogador usa o poise_small como reaccao curta (poise quebrado: medio; postura quebrada: o maior). Criaturas sem esses eventos (Draugr, gigantes, Falmer...) caem no stagger do jogo com o limite NoFall de antes (gigantes/Draugr/Falmer/espectros nunca passam do limite). Com o Behavior ligado, o stagger vanilla do jogador e sempre engolido (os nossos eventos sao os unicos); com o bloqueio premido a excepcao mantem-se.
+2) M2: quando o stagger do jogador acaba (staggerStop / recoilStop / poise_stop) com o bloqueio ainda premido, a DLL reenvia blockStart (120 ms depois; cancelado se vier outro stagger; nao se postura quebrada). Sem Papyrus. Linha de diagnostico "M2: ..." (max 15). Desligar: [Block] ResendAfterStagger=0.
+3) Execucao: inclui o caminho 0.29.15 (AttackStop/blockStop/recoilStop/staggerStop -> BleedoutStart -> poisebreak -> BleedoutStop) e o global killmove=1 da 0.29.14. A execucao vem so da quebra de POSTURA, nunca do poise.
+4) Poise por classe: o poise maximo e multiplicado por classe de armadura: roupa/sem armadura x2.2, leve/media x1.5, pesada x1.35 (sobre o passo de classe que ja existia). Racas: orcs x1.30 (nome da raca contem Orc/Orsimer). Tudo no ini e no MCM (aba Poise; os predefinidos Facil/Normal/Dificil trazem valores proprios).
+   Perks/classes (Ordinator): NAO foram incluidos. Ler perks ou pericias exige enderecos/indices verificados, e nao os inventei. Fica para quando houver fonte verificada.
+5) Reducao de dano de vida pelo poise (jogador e NPC): dano x (1 - R[classe] x poise_atual/poise_maximo x escala). R = 0.35 / 0.50 / 0.65 (roupa / leve-media / pesada), maximo 85%. Poise quebrado, postura quebrada ou bleedout = sem reducao. Feito no gancho de vida da DLL, sem Papyrus, independente do limitador de dificuldade do Inpa. MCM: aba Poise (liga/desliga, R por classe, escala NPC e jogador).
+6) Poise quebrado preso (estilo Inpa): golpe leve = stagger medio preso durante o tempo do Staggerlock-NPC (3.5 s); golpe forte/bash/gigante = stagger grande preso durante HeavySeconds (4.5 s). Cada golpe normal volta a prender (repete a animacao) e a DLL repete-a a cada 900 ms ate acabar o tempo; depois o poise enche. Sem feitico poisebreak. Por omissao so NPC (jogador: [PoiseHold] Player=1). Empurrao (Knockback) desligado por omissao.
+7) Golpe forte, custo de estamina: Facil 1.15 / Normal 1.40 / Dificil 1.70 (antes 1.8/2.0/2.2), e depois a multiplicacao do peso da arma que ja existia.
+8) MCM: "Stagger Behavior (POISE)", "Parry causa stagger" e "Bloqueio volta apos stagger" estao na PRIMEIRA aba (secao Stagger e Parry). Novas opcoes: poise por classe e orcs, reducao de dano, poise quebrado preso, empurrao.
+9) Limpeza de peso (Papyrus):
+   - O evento "essencial" ja nao passa pelo Papyrus: a DLL escreve a flag directamente (antes reenviava ao Papyrus de 10 em 10 s: eram as pilhas OnNahEssential dos logs). Removido o handler OnNahEssential.
+   - OnNahRegen so escreve o actor value quando o valor muda.
+   - Nos 6 .pex do Inpa, o actor value inexistente NahIDWinNoRate (que gerava um Error no log a cada golpe) passou a "Variable10", um actor value livre do jogo sem efeito proprio. Se algum outro mod teu usar o Variable10, avisa.
+   - Propriedades antigas do MCM no save: so aviso do jogo, inofensivo; some ao gravar de novo.
+
+FORA DO PACOTE (de proposito)
+- SCBBF (Some Creature Behavior Bug Fixes) e Death Animations Guaranteed: instalar a parte e testar. O ESP precisa de limpar a flag ESL (TES4 flags 0x200) para o LE quando decidires.
+
+DIAGNOSTICOS
+- Linhas novas limitadas: M2 (15), "behavior stagger" (60, ja existia). Nenhuma nova para estamina/exaustao.
+
+PARA TESTAR (tudo junto)
+a) NPC leve/medio/grande: reaccoes poise_small/med/large; Draugr e gigantes sem queda.
+b) Mago de roupa e Draugr: aguentam mais golpes antes de quebrar; poise quebrado prende o alvo 3.5 s (golpe forte 4.5 s) e depois enche.
+c) Vida: NPC com poise cheio leva menos dano que com poise quebrado.
+d) M2 depois de levar golpes: o bloqueio volta ao largar o stagger com o botao premido.
+e) Quebra de postura: execucao vanilla/VioLens no golpe seguinte.

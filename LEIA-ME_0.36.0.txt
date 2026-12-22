@@ -1,0 +1,32 @@
+NAH-I-D-WIN 0.36.0 - ficheiros alterados (na estrutura do repositorio):
+  nahidwin/NahIDWin.cpp
+  dist/Data/SKSE/Plugins/NahIDWin.ini
+
+NAO compilado aqui: o primeiro teste de compilacao e o GitHub Actions.
+Nao mexe no Papyrus nem no menu (a versao interna do MCM continua 38).
+
+PROBLEMA CORRIGIDO: ESTAMINA QUE NAO VOLTAVA A ENCHER
+   Causa (provada pelo log 8243d5f3): o ciclo do mod (regeneracao de estamina, FIM DA EXAUSTAO, bloqueio, recuperacao, etc.) so corria
+   quando o widget do HUD (NahIDWinHUD.swf) carregava. Sem o widget o ciclo nao corria: a exaustao ficava ativa para sempre (o log mostra
+   "exhausted=1" durante mais de 200 s, o limite e 7 s) e a regeneracao ficava a 0. Com as barras ligadas tudo voltava a funcionar.
+
+1. O CICLO DO MOD CORRE NO JOGO, NAO NO HUD
+   - Passa a correr dentro do PlayerCharacter::Update (a funcao do jogo que atualiza o jogador, todas as frames; o mod usa ~30 ciclos por segundo).
+   - Endereco verificado no TESV.exe 1.9.32: slot 172 da vtable do PlayerCharacter (0x010D201C), funcao original 0x0074EF80. A DLL confere os bytes
+     da funcao antes de instalar e so instala se coincidirem.
+   - O HUD (barras proprias) passa a so desenhar. Pode estar ligado ou desligado, o mod funciona igual.
+   - Log novo: "frame hook: player update slot 010D22CC chained to ... (the mod cycle runs here, independent of the HUD)".
+     Se aparecer "frame hook: ... NOT installed", o ciclo nao corre: manda o log.
+   - Log novo: "hud widget: HUD Menu opened but its view is not available ..." se o HUD nao puder carregar as barras proprias.
+   - Linha "PERF: mod cycle ..." (1 por minuto, max 12) volta a aparecer com o mod ligado: e a prova de que o ciclo corre.
+
+2. BARRAS PROPRIAS DESLIGADAS POR OMISSAO ([HUD] Enabled=0 no .ini novo)
+   - Relato: com o widget ligado, o HDT-SMP, o lockpick (rato/WASD) e o menu de habilidades travavam, junto com o Soft Target LE.
+   - Com o TrueHUD instalado, as barras de poise vem do TrueHUD. O mod ja nao precisa do widget para nada.
+   - Se ja tens o teu .ini, a opcao mantem-se como a tens (tu ja desligaste as barras).
+
+TESTE SUGERIDO (com as barras DESLIGADAS):
+   - No log: "frame hook: ... chained" e depois, passado 1 minuto de jogo, "PERF: mod cycle".
+   - Esgotar a estamina a bater: a exaustao deve terminar sozinha em 7 a 11 s e a estamina voltar a encher.
+   - Ver se o HDT-SMP, o lockpick e o menu de habilidades ja nao travam.
+OBSERVACAO (fica para a proxima versao): no log da 0.35.0 o jogador continua a bater varias vezes depois de entrar em exaustao.

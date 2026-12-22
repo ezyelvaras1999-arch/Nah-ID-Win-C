@@ -1,0 +1,8 @@
+NahIDWin 0.29.15 - ficheiro: NahIDWinBridge.psc (Papyrus, compilar) + este texto. A DLL e o ini nao mudam.
+
+QUEBRA DE POSTURA DO NPC (modos com Inpa): agora igual ao deathblow_kill do Inpa.
+O log 0.29.14 mostrou o alvo a continuar a atacar o jogador depois da postura quebrada: o nosso caminho so mandava StaggerStart e lancava o poisebreak.
+O Inpa faz mais: SetGhost(false); AttackStop, blockStop, recoilStop, staggerStop; BleedoutStart (so se falhar, StaggerStart grande); depois o poisebreak.
+E em bleedout (ajoelhado, indefeso) que o motor deixa tocar a execucao vanilla/VioLens no golpe seguinte. No fim o mod manda BleedoutStop.
+Linha nova no log: "posture break -> Inpa poisebreak cast on ... (bleedout accepted=true/false)".
+Nao alterei: stagger e postura do jogador (ver mensagem).

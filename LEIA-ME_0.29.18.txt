@@ -1,0 +1,15 @@
+NahIDWin 0.29.18 - ficheiros alterados (entrega unica)
+
+INSTALAR: NahIDWin.cpp -> GitHub Actions (DLL); NahIDWinBridge.psc e NahIDWinMCM.psc -> compilar os .pex; NahIDWin.ini substituir. Grava e carrega um save (o MCM mudou).
+IMPORTANTE: se gravaste o jogo com a 0.29.17 durante um combate, algum NPC pode ter ficado com a velocidade a 0.01 (o Freeze da 0.29.17 desapareceu nesta versao, mas o valor gravado fica). Se vires um NPC lento para sempre, diz-me.
+
+O QUE MUDOU
+1) Freeze retirado. A 0.29.17 baixava a velocidade do NPC durante 3 s; isso e eliminado por completo (nem o Papyrus mexe em velocidade).
+2) NPC com poise ou postura quebrados nao ataca nem levanta a guarda enquanto durar o lock/bleedout: a DLL engole os eventos attackStart, attackPowerStart, bashStart, bashPowerStart e blockStart desse NPC (so NPC, so durante a quebra). O movimento nao e tocado e nao ha Papyrus. Visivel no log como "NPC held: swallowed ...".
+3) Tamanho do stagger do poise quebrado = V2 (PoiseBreakAnim=2, medio). O ataque pode subir: golpe forte/bash = grande (3), atacante gigante = maximo (4). Vale para jogador e NPC. O auto-stagger do jogador (esgotar o poise a bater) continua a 2.
+4) A opcao "Poise quebrado marca para execucao" continua: lanca so o feitico poisebreak do Inpa (evento NahIDWin_Mark), sem mexer em movimento.
+5) Diagnostico novo (so com diag ligado, no maximo 12 linhas): "PERF: mod cycle avg ... max ... states=... lockJobs=..." uma vez por minuto. Serve para ver se o ciclo do mod fica mais pesado ao longo do combate (atraso do M2).
+Mantido da 0.29.17: variavel IsBleedingOut ligada antes do BleedoutStart; custo dos golpes 2H mais baixo; NPC swing 14%.
+
+NAO MUDOU (a pedido): poise e postura (formulas iguais a V2); novo teste.
+FICA PARA A PROXIMA: execucao com todos os modos do Inpa + Kokusen; momentum; highlight (corpo e, se houver metodo verificado, arma); M2 (o PERF e o log dizem se e peso do mod).

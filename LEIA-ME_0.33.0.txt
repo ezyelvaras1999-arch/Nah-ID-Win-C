@@ -1,0 +1,11 @@
+NAH-I-D-WIN 0.33.0 - ficheiros: nahidwin/NahIDWin.cpp, dist/Data/SKSE/Plugins/NahIDWin.ini
+
+1. PORTA DE COMBATE ([CombatGate] Enabled=1, HoldSeconds=8). Combate = jogador em combate OU golpe dado/levado pelo jogador, ate 8 s sem nenhum.
+   Fora de combate: o stagger vanilla deixa de ser suprimido; os GMST de regeneracao de estamina em combate voltam aos originais;
+   os estados dos NPCs (postura, marca de execucao) sao apagados. Ao entrar em combate tudo volta a ser aplicado.
+   Fica SEMPRE ligado: bloqueio/parry, scripts do jogador, custos de golpe, multiplicador de dificuldade de vida.
+   Log: COMBAT GATE opened / closed.
+2. Tecla E: o alvo fica a 1 de vida antes da animacao (regra D cumprida) e alvos ja mortos sao ignorados (e apagados).
+3. 0.32.3 mantida: LETHAL-PRIME no golpe seguinte.
+
+NAO NESTA VERSAO (precisam do desenho confirmado): reorganizacao do menu de execucao e troca/fusao dos pex pelos nossos.

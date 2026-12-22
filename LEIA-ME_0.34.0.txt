@@ -1,0 +1,26 @@
+NAH-I-D-WIN 0.34.0 - ficheiros alterados:
+  nahidwin/NahIDWin.cpp
+  dist/Data/SKSE/Plugins/NahIDWin.ini
+  papyrus/src/NahIDWinMCM.psc
+  papyrus/src/NahIDWinBridge.psc
+
+1. DESCARTADO: o sistema de baixar a vida a 1 (PrimeLethal) foi removido, tanto no golpe como na tecla E. A tecla E continua a ignorar alvos mortos.
+   Tambem removido o dano extra do impeto no gancho de vida (nao tinha efeito) e o diagnostico LETHAL-AFTER.
+
+2. ZONA KOKUSEN (antigo Impeto), so para o jogador, ao estilo CombatFlow (ideias, sem codigo):
+   - A Zona sobe a cada golpe; mudar de tipo de golpe (leve/forte/bash) multiplica o nivel ganho (VarietyBonus=1.5).
+   - Passada a janela (WindowSeconds=2.0) desce aos poucos (DecayPerSecond=1.0 nivel/s) em vez de cair a zero.
+   - Dano de poise/postura: igual a antes (PlayerCap). Dano da arma: agora feito pelo multiplicador de dificuldade "dano dado pelo jogador"
+     (fDiffMultHPByPC*), ajustado por nivel. So funciona com [Health] Enabled=1. Afecta todo o dano do jogador (magia e flechas incluidos).
+   - Ao fechar a porta de combate a Zona volta a zero e o multiplicador e reposto.
+
+3. EXECUCAO sem "Desligado": [Execution] Style = 0 Vanilla/VioLens | 1 Vanilla/VioLens + animacao de script | 2 Kokusen | 3 Inpa original.
+   Se o ini nao tiver Style, a DLL le o Mode antigo (0 passa a 1, 2 passa a 3). Os menus do Inpa so aparecem no estilo 3.
+
+4. MENU: nova pagina "Special Techniques" com Execucao, Vidas extra, Zona Kokusen, Furia e Supremo Rage.
+   A Execucao esta num bloco proprio (antes so aparecia com as Vidas extra ligadas). Pagina 5 passa a "Bosses & HUD".
+   Furia e Supremo Rage deixam de ser mexidos pelos predefinidos (Facil/Normal/Dificil): ficam com os valores que tiveres.
+   O menu muda de estrutura: se algo aparecer vazio, abre e fecha o MCM; tableRev = 29.
+
+Teste sugerido: ver no log "0.34.0"; jogar um combate e ver se o dano sobe com a Zona; confirmar a pagina nova e o Estilo de execucao.
+Nada foi compilado localmente: o primeiro teste de compilacao e o GitHub Actions.

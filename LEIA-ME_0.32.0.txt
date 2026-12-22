@@ -1,0 +1,23 @@
+NAH-I-D-WIN 0.32.0 - ficheiros alterados (cole por cima no repositorio, mesmas pastas)
+
+nahidwin/NahIDWin.cpp
+dist/Data/SKSE/Plugins/NahIDWin.ini
+papyrus/src/NahIDWinBridge.psc
+papyrus/src/NahIDWinMCM.psc
+papyrus/stubs/Actor.psc   (so para compilar: SetNoBleedoutRecovery, EndDeferredKill)
+LEIA-ME_0.32.0.txt
+
+O QUE MUDOU
+1. Tipos de ator (pagina Poise e Postura): Mortos-vivos, Animais pequenos, Animais, Constructos, Daedra, Dragoes.
+   Principal = poise. Secao "avancado" (fechada) = postura e dano que cada tipo causa. Gigantes/trolls continuam em Bosses, gigantes.
+   Bosses so os da [BossList]. Humanos = 1.0.
+2. Impeto: so jogador (NPC desligado por omissao). Todas as armas. Aumenta poise, postura E o dano normal da arma (DamagePercent, 30 = +30% no teto).
+3. Limpeza geral (Reparar e ao desligar o mod): alem do que ja fazia, tira essencial, bleedout preso e morte adiada do jogador, em silencio.
+4. Feiticos e perk dados aos NPCs saem 6 s depois do combate do jogador acabar. So o jogador os mantem.
+5. Versao 0.32.0. tableRev do menu 28.
+
+NAO FEITO NESTA ENTREGA (precisa de ESP/pex e de testes; nao arrisco bloqueio/parry)
+- Troca dos scripts de NPC do Inpa por scripts nossos e remocao do SetGhost.
+- Menu de execucao Off/Script/Kokusen reescrito, e remover som/icone vermelho no Off.
+- Brilho de arma estilo encantamento.
+- HUD do impeto.

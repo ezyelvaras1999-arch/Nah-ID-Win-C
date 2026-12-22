@@ -1,0 +1,20 @@
+NahIDWin 0.29.9 - ficheiros alterados
+
+1. DRAUGR E OUTROS COM STAGGER OUTRA VEZ: o filtro NoFallBlockEngine foi removido por completo. Gigantes, Draugr, Falmer e
+   espectros de gelo continuam limitados a stagger leve/medio ([Stagger] NoFallMaxLevel=2) e a ajoelhar no bleedout.
+2. OPCAO DO BEHAVIOR: no menu, "Usar Stagger Lock Behaviour (SLB)" liga/desliga (sempre disponivel, o SLB nao deixa ficheiro
+   para detetar). O aviso de arranque sobre o Maxsu desapareceu.
+3. BLOQUEIO PRESO: [Stagger] SuppressVanilla agora e 0 - o stagger do jogo no jogador deixa de ser engolido.
+   Se o travamento continuar, manda o log logo a seguir.
+4. PARRY: nova opcao "Stagger no parry (atacante)" (Parry > AttackerStagger). Desligada, o parry nao da stagger; o inimigo
+   continua a atacar e cada parry soma postura ate quebrar.
+5. EXECUCOES (Vanilla/VioLens/Kokusen): sem a regra dos 30%. Postura quebrada = proximo golpe letal, o jogo/VioLens escolhe a
+   animacao. O script (30% de dano) so existe nos modos 2 e 3. "Executar gigantes/dragoes" agora faz o que diz (padrao desligado).
+   O menu mostra se o VioLens.esp foi detetado. Golpes que o proprio jogo calcula como fatais nao sao tocados.
+6. DEFESA: a DLL aplica fPlayerMaxResistance, fMaxArmorRating, fShieldBaseFactor, fBlockWeaponBase e fBlockMax ao carregar o
+   jogo e quando o .ini muda ([Resist], o menu escreve). Novo cursor "Bloqueio: teto de dano absorvido" (jogo = 0.80): para o
+   escudo a 1.0 bloquear tudo, poe este a 1.00. O log mostra uma linha "resist: ..." por alteracao.
+7. EXAUSTAO: a decisao de sair da exaustao passa para a DLL (uma chamada por ciclo em vez de ~8 no Papyrus).
+
+INSTALAR: DLL (GitHub Actions), NahIDWinBridge.pex, NahIDWinNative.pex e NahIDWinMCM.pex (compilados, os tres), NahIDWin.ini.
+Como o MCM mudou, abre o menu uma vez e fecha-o para os valores de defesa serem gravados.

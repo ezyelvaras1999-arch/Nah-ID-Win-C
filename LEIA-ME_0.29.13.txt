@@ -1,0 +1,13 @@
+NahIDWin 0.29.13 - ficheiros: NahIDWin.cpp (DLL), NahIDWin.ini (SUBSTITUI o teu), README.md. O Papyrus nao muda.
+
+STAGGER DO JOGADOR: no log 0.29.12 os eventos de stagger pesado do jogador (poise a zero) nunca foram respondidos pelo Papyrus (ficaram todos pendentes),
+por isso nao havia stagger nenhum. Agora o stagger pesado do jogador (poise quebrado e "SELF POISE BREAK") e nativo, como o dos NPC: nao depende do Papyrus.
+Tambem retirei o limitador de eventos da 0.29.11 (podia descartar staggers sem aviso).
+Limite: a forca do recuo (StaggerMagnitude) e a do grafo; pelo DLL nao a posso escrever sem adivinhar um endereco.
+
+ESTAMINA: a unica reducao da recuperacao e a ARMADURA.
+ - Tabela por classe (CombatRegenClass1/2/3): 100 / 90 / 80 %.
+ - Game Setting de regeneracao em combate: 1.0 (sem penalidade do jogo); atrasos de regeneracao: 0 e 0.
+ - Retirados: penalidade de poise, de estamina baixa, a pausa depois de um golpe, a do bloqueio e a do staggerlock.
+ - Mantida: a regeneracao parada DURANTE a exaustao (e o que define a exaustao).
+ Se o teu ini ainda tem CombatRegenClass 190/175/160, o ini novo substitui-os (190 num jogo com GMST 1.0 seria demais).
