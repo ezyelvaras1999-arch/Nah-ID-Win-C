@@ -9,7 +9,7 @@
 // Nao ha nenhum script em ciclo.
 //
 // Versao unica do projeto: muda SO aqui (e no .ini / LEIA-ME).
-#define NAHIDWIN_VERSION "0.49.0"
+#define NAHIDWIN_VERSION "0.49.1"
 // Como se provoca o stagger (StaggerMode no .ini):
 //   0 = (por omissao) o plugin envia UM evento de mod ("NahIDWin_Stagger") por stagger; um script
 //       Papyrus minimo (NahIDWinBridge) recebe-o e lanca um feitico de stagger do proprio jogo.
@@ -267,7 +267,11 @@ namespace
 		int		parryEnabled;
 		int		parryWindowMs;
 		float	parryAttackerPosture;	// fracao da postura maxima do atacante que enche
-		int		parryAttackerStagger;	// 1 = o atacante leva stagger medio
+		int		parryAttackerStagger;	// 1 = o atacante leva stagger medio (v0.49.1: desligado por omissao)
+	int		bashCounter;			// v0.49.1: parry por bash (contra-golpe): janela curta a partir do bash, stagger no atacante
+	int		bashCounterMs;
+	int		engCostHook;			// v0.49.1: [Engine] CostHook - o motor cobra o custo do golpe com os nossos valores
+	int		engRegenHook;			// v0.49.1: [Engine] RegenHook - a regeneracao de estamina tem um unico dono
 		float	parryDefPostureRecover;	// fracao da postura maxima que o defensor recupera
 		float	parryDefPoiseRecover;	// fracao do poise maximo que o defensor recupera
 		int		parryFx;				// faiscas e som (usa os do Inpa Sekiro se instalado)
@@ -684,13 +688,20 @@ namespace
 		GetPrivateProfileStringA("Parry", "BlockHitEvent", "blockHitStart", c.blockHitEvent, sizeof(c.blockHitEvent), g_iniPath);
 		GetPrivateProfileStringA("Parry", "BlockHitStopEvent", "blockHitStop", c.blockHitStopEvent, sizeof(c.blockHitStopEvent), g_iniPath);
 		c.parryAttackerPosture = IniF("Parry", "AttackerPostureFraction", 0.10f);
-		c.parryAttackerStagger = IniI("Parry", "AttackerStagger", 1);
+		c.parryAttackerStagger = IniI("Parry", "AttackerStagger", 0);
+		c.bashCounter = IniI("Parry", "BashCounter", 1);
+		c.bashCounterMs = IniI("Parry", "BashCounterWindowMs", 250);
+		if(c.bashCounterMs < 100) c.bashCounterMs = 100;
+		if(c.bashCounterMs > 600) c.bashCounterMs = 600;
+		c.engCostHook = IniI("Engine", "CostHook", 0);
+		c.engRegenHook = IniI("Engine", "RegenHook", 0);
 		c.parryDefPostureRecover = IniF("Parry", "DefenderPostureRecoverFraction", 0.15f);
 		c.parryDefPoiseRecover = IniF("Parry", "DefenderPoiseRecoverFraction", 0.25f);
 		c.parryFx			= IniI("Parry", "Effects", 1);
 		c.parryNoDamage		= IniI("Parry", "NoDamage", 1);
 		c.parryCooldownMs	= IniI("Parry", "CooldownMs", 200);
 		c.parryPerfectMs	= IniI("Parry", "PerfectWindowMs", 150);
+		if(c.parryPerfectMs < 30 || c.parryPerfectMs > 400) c.parryPerfectMs = 150;	// v0.49.1: o perfeito e curto; valores antigos (ex: 1000 ms) voltam a 150
 		if(c.parryPerfectMs > c.parryWindowMs) c.parryPerfectMs = c.parryWindowMs;
 		c.parryNpcEnabled	= IniI("Parry", "NpcEnabled", 0);
 		c.parryCheckUnblockable = IniI("Parry", "CheckUnblockable", 1);
@@ -811,9 +822,9 @@ namespace
 		c.deflectReflectPct = IniI("Magic", "DeflectReflectPct", 35);
 		if(c.deflectReflectPct < 0) c.deflectReflectPct = 0;
 		if(c.deflectReflectPct > 100) c.deflectReflectPct = 100;
-		c.deflectCanKill = IniI("Magic", "DeflectCanKill", 1);		// v0.49.0: o dano refletido pode matar o conjurador (com a percentagem reduzida acima)
-		c.deflectDispel = IniI("Magic", "DeflectDispelOnRaise", 1);	// v0.49.0: efeitos hostis que ja tinham acertado saem quando levantas a defesa
-		c.deflectMinDmg = IniF("Magic", "DeflectMinDmg", 6.0f);		// v0.49.0: dano minimo que um efeito hostil custa a desviar (efeitos sem magnitude)
+		c.deflectCanKill = IniI("Magic", "DeflectCanKill", 1);		// v0.49.1: o dano refletido pode matar o conjurador (com a percentagem reduzida acima)
+		c.deflectDispel = IniI("Magic", "DeflectDispelOnRaise", 1);	// v0.49.1: efeitos hostis que ja tinham acertado saem quando levantas a defesa
+		c.deflectMinDmg = IniF("Magic", "DeflectMinDmg", 6.0f);		// v0.49.1: dano minimo que um efeito hostil custa a desviar (efeitos sem magnitude)
 		c.diffManagePlayer = IniI("Difficulty", "ManagePlayerDamage", 0);
 		c.diffManageNpc    = IniI("Difficulty", "ManageNpcDamage", 0);
 		c.diffPlayerPct    = IniI("Difficulty", "PlayerDamagePercent", 100);
@@ -1050,7 +1061,7 @@ namespace
 	volatile DWORD	g_lastNativeBlockHitTick = 0;	// ultima vez que o motor disparou blockHitStart nativo no jogador
 	volatile DWORD	g_lastSwingTick = 0;	// ultimo golpe do jogador (regeneracao em combate)
 	volatile LONG	g_regenResend = 1;		// v0.29.12: reenviar a regeneracao ao script (novo save carregado)
-	volatile LONG	g_gameBlockOk = 0;		// v0.49.0: 1 = o grafo aceitou o bloqueio (blockStart aceite / SBF_BlockStart). Sem isto nao ha parry nem deflect (magia na mao)
+	volatile LONG	g_gameBlockOk = 0;		// v0.49.1: 1 = o grafo aceitou o bloqueio (blockStart aceite / SBF_BlockStart). Sem isto nao ha parry nem deflect (magia na mao)
 	volatile DWORD	g_gameBlockTick = 0;
 	volatile LONG	g_blockStartRefused = 0;	// 1 = o ultimo blockStart foi recusado pelo grafo
 	volatile LONG	g_blockHeld = 0;		// impede rearmar o parry enquanto o botao continua premido
@@ -1080,6 +1091,19 @@ namespace
 	volatile DWORD g_bowShotUntil = 0;
 	volatile DWORD g_lastBowDrawChargeTick = 0;
 	volatile DWORD g_lastBashChargeTick = 0;
+	// v0.49.1: parry por bash (contra-golpe). A janela abre no inicio do bash; o primeiro golpe de frente nela e aparado, o atacante leva stagger
+	// e o custo do bash e devolvido; se ninguem bate na janela, o custo fica pago.
+	volatile DWORD g_bashWinUntil = 0;
+	volatile LONG g_bashUsed = 1;
+	volatile float g_bashPaid = 0.0f;
+	volatile UInt32 g_bashCtrAtk = 0;
+	volatile DWORD g_bashCtrTick = 0;
+	void BashCounterOpen(DWORD now)
+	{
+		if(!g_cfg.bashCounter) return;
+		g_bashWinUntil = now + (DWORD)g_cfg.bashCounterMs;
+		g_bashUsed = 0;
+	}
 	volatile LONG g_wasBlockSuppressed = 0;
 	void TickBowCharge(DWORD now);
 	bool			g_vtableDumped = false;
@@ -1179,6 +1203,12 @@ namespace
 		if(!attacker || !pl || attacker == pl) return;
 		if(DeflectBlocks(attacker->formID, now)) return;
 		ParryCore::ParryTier tier = ParryTierActive(0x14, now);
+		if(g_cfg.bashCounter && !g_bashUsed && (LONG)(now - g_bashWinUntil) < 0 && InFront(pl, attacker))
+		{
+			// v0.49.1: contra-golpe por bash: conta como parry perfeito e o OnHit sabe que foi um contra-golpe
+			g_bashUsed = 1; g_bashCtrAtk = attacker->formID; g_bashCtrTick = now;
+			tier = ParryCore::kPerfect;
+		}
 		if(tier == ParryCore::kNone || !InFront(pl, attacker))
 		{
 			ParryCore::LatchHitResult(0x14, attacker->formID, ParryCore::kNone, now);
@@ -1334,7 +1364,7 @@ namespace
 	void SendReflectEvent(TESObjectREFR * ref, UInt32 spellId);
 	void SendDispelEvent(UInt32 spellId);
 	void NoteMagicAttacker(UInt32 id, DWORD now);
-	// v0.49.0: feiticos hostis que ATINGIRAM o jogador sem defesa levantada (para os dissipar se a defesa subir depois)
+	// v0.49.1: feiticos hostis que ATINGIRAM o jogador sem defesa levantada (para os dissipar se a defesa subir depois)
 	struct HostileSeen { UInt32 spell; DWORD tick; };
 	static HostileSeen g_hostileSeen[8];
 	static void NoteHostileSpell(UInt32 spell, DWORD now)
@@ -1404,6 +1434,12 @@ namespace
 				bool hostile = false;
 				const bool okRead = ReadAddTargetInfo(data, &caster, &spellId, &mag, &hostile, &dur);
 				const DWORD now = GetTickCount();
+				{
+					// v0.49.1: prova de que o gancho e chamado (so as 4 primeiras vezes, qualquer efeito)
+					static volatile LONG callLog = 0;
+					if(g_cfg.diag && InterlockedIncrement(&callLog) <= 4)
+						_MESSAGE("ADD-TARGET CALLED: ok=%d spell=%08X caster=%08X hostile=%d mag=%.1f", okRead ? 1 : 0, spellId, caster ? caster->formID : 0, hostile ? 1 : 0, mag);
+				}
 				const ParryCore::ParryTier tier = ParryTierActive(0x14, now);
 				const bool heldDeflect = DeflectActive(now);
 				static volatile LONG rawLog = 0;
@@ -1411,7 +1447,7 @@ namespace
 					_MESSAGE("ADD-TARGET RAW: ok=%d spell=%08X caster=%08X mag=%.1f hostile=%d tier=%s held=%d", okRead ? 1 : 0, spellId, caster ? caster->formID : 0, mag, hostile ? 1 : 0, ParryCore::TierName(tier), heldDeflect ? 1 : 0);
 				if(okRead && hostile && caster != (TESObjectREFR *)target)
 				{
-					// v0.49.0: dano total do efeito (magnitude x duracao ate 10 s) com um minimo; o mesmo conjurador/feitico repetido em 300 ms (concentracao) passa gratis
+					// v0.49.1: dano total do efeito (magnitude x duracao ate 10 s) com um minimo; o mesmo conjurador/feitico repetido em 300 ms (concentracao) passa gratis
 					float effTot = (mag > 0.0f) ? mag * ((dur > 1.0f) ? ((dur < 10.0f) ? dur : 10.0f) : 1.0f) : 0.0f;
 					if(effTot < g_cfg.deflectMinDmg) effTot = g_cfg.deflectMinDmg;
 					const UInt32 repKey = (spellId * 31u) ^ (caster ? caster->formID : 0u);
@@ -2479,7 +2515,7 @@ namespace
 		while(ang < -3.14159265f) ang += 6.2831853f;
 		return fabsf(ang) > 1.5707963f;
 	}
-	volatile LONG g_stgAccepted = 0, g_stgRefused = 0;	// v0.49.0: eventos poise_* aceites / recusados pelo grafo
+	volatile LONG g_stgAccepted = 0, g_stgRefused = 0;	// v0.49.1: eventos poise_* aceites / recusados pelo grafo
 	bool NoFall(TESObjectREFR * ref);
 	bool NativeStaggerSize(TESObjectREFR * ref, int tier, TESObjectREFR * attacker);
 	bool NativeStaggerTier(TESObjectREFR * ref, int tier, TESObjectREFR * attacker)
@@ -2491,7 +2527,7 @@ namespace
 	bool NativeStaggerSize(TESObjectREFR * ref, int tier, TESObjectREFR * attacker)
 	{
 		if(!g_cfg.behavior || tier < 1 || tier > 4) return NativeStagger(ref);
-		// v0.49.0: limite opcional ([Stagger] NoFallMaxLevel, 0 = sem limite): gigantes, Draugr, Falmer e espectros nunca passam deste nivel
+		// v0.49.1: limite opcional ([Stagger] NoFallMaxLevel, 0 = sem limite): gigantes, Draugr, Falmer e espectros nunca passam deste nivel
 		if(g_cfg.noFallMax >= 1 && g_cfg.noFallMax <= 3 && tier > g_cfg.noFallMax && NoFall(ref)) tier = g_cfg.noFallMax;
 		static const char * const base[5] = { "", "poise_small_start", "poise_med_start", "poise_large_start", "poise_largest_start" };
 		char ev[48];
@@ -2612,7 +2648,7 @@ namespace
 			int lvl = 0;
 			if(tier >= 1 && tier <= 3) lvl = g_cfg.animTier[tier];
 			else if(tier == 7) lvl = g_cfg.exhaustAnim;
-			if(lvl >= 1 && lvl <= 3 && g_cfg.noFallMax >= 1 && g_cfg.noFallMax <= 3 && lvl > g_cfg.noFallMax && NoFall(victim)) lvl = g_cfg.noFallMax;	// v0.49.0: limite opcional
+			if(lvl >= 1 && lvl <= 3 && g_cfg.noFallMax >= 1 && g_cfg.noFallMax <= 3 && lvl > g_cfg.noFallMax && NoFall(victim)) lvl = g_cfg.noFallMax;	// v0.49.1: limite opcional
 			if(lvl >= 1 && lvl <= 4) mag = (lvl >= 4) ? 1.0f : (0.25f * (float)lvl + 0.01f);
 			// direccao: 0 = o golpe vem da frente (cai para tras); behindDir (0.3, faixa 0.25-0.5 do Stagger Lock Behaviour) = vem de tras (cai para a frente)
 			if(attackerId && mag >= 0.0f && AttackerBehind(victim, attackerId)) dir = g_cfg.behindDir;
@@ -2686,7 +2722,7 @@ namespace
 		if(!SafeSend(d, &evn)) InterlockedIncrement(&g_faults);
 	}
 
-	// v0.49.0: o Papyrus dissipa no jogador o feitico (formID em decimal no tag).
+	// v0.49.1: o Papyrus dissipa no jogador o feitico (formID em decimal no tag).
 	void SendDispelEvent(UInt32 spellId)
 	{
 		if(!spellId) return;
@@ -3066,7 +3102,7 @@ namespace
 	ParryCore::ParryTier ParryTierActive(UInt32 defenderId, DWORD now)
 	{
 		const ParryCore::ParryTier t = ParryCore::Evaluate(defenderId, now, BuildParryConfig());
-		// v0.49.0: so o bloqueio que o jogo aceitou conta (magia na mao / arma guardada = sem parry). Graca de 120 ms: o blockStart chega ao grafo 60-95 ms depois do botao.
+		// v0.49.1: so o bloqueio que o jogo aceitou conta (magia na mao / arma guardada = sem parry). Graca de 120 ms: o blockStart chega ao grafo 60-95 ms depois do botao.
 		if(t != ParryCore::kNone && defenderId == 0x14 && !g_gameBlockOk)
 		{
 			const bool grace = !g_blockStartRefused && g_blockDownTick && (DWORD)(now - g_blockDownTick) < 120;
@@ -3521,7 +3557,7 @@ namespace
 			if(start) PerilousFire(ids[i], isBoss, chance, now);
 		}
 	}
-	// v0.49.0: o ataque de qualquer NPC (nao so bosses) pode ser perigoso; disparado pelo EVENTO de inicio do golpe (attackStart / attackPowerStart / bashStart), sem depender de ter trocado golpes
+	// v0.49.1: o ataque de qualquer NPC (nao so bosses) pode ser perigoso; disparado pelo EVENTO de inicio do golpe (attackStart / attackPowerStart / bashStart), sem depender de ter trocado golpes
 	void PerilousOnNpcAttack(UInt32 id, TESObjectREFR * ref, DWORD now)
 	{
 		if(!g_cfg.perilEnabled || !ModOn() || id == 0 || id == 0x14) return;
@@ -3620,12 +3656,12 @@ namespace
 		}
 	}
 
-	int ParryAttacker(const HitInfo & h, DWORD now)
+	int ParryAttacker(const HitInfo & h, DWORD now, bool counter = false)
 	{
 		if(!h.attackerIsActor || !h.attackerActor || h.attacker.isPlayer || !h.attacker.alive) return 0;
 		const float mxA = ComputeMax(h.attacker);
 		const float mpA = ComputeMaxPosture(h.attacker);
-		int kind = g_cfg.parryAttackerStagger ? 1 : 0;	// stagger leve (recuo)
+		int kind = (g_cfg.parryAttackerStagger || counter) ? 1 : 0;	// stagger leve (recuo); o contra-golpe por bash causa sempre
 		Lock();
 		{
 			PoiseState & st = FindOrCreate(h.attacker.id, mxA, mpA, now, !h.attacker.isPlayer && h.attacker.mass >= g_cfg.giantMass);
@@ -3699,7 +3735,7 @@ namespace
 		return true;
 	}
 
-	volatile LONG g_ohStage = 0;	// v0.49.0: ultimo ponto de OnHit alcancado (diagnostico do ONHIT-FAULT)
+	volatile LONG g_ohStage = 0;	// v0.49.1: ultimo ponto de OnHit alcancado (diagnostico do ONHIT-FAULT)
 	void OnHit(TESHitEvent * evn)
 	{
 		g_ohStage = 1;
@@ -3833,6 +3869,9 @@ namespace
 				_MESSAGE("DEFLECT: armed (hold block to keep reflecting magic)");
 			}
 		}
+
+		bool bashCounter = false;
+		if(parry && h.attackerActor && g_bashCtrAtk == h.attackerId && (DWORD)(now - g_bashCtrTick) < 400) { bashCounter = true; g_bashCtrAtk = 0; parryPerfect = true; }
 
 		if(perilHit)
 		{
@@ -4183,6 +4222,7 @@ namespace
 			else if(isSpellParry) _MESSAGE("PARRY [SPELL]: %08X deflected spell %08X from %08X", h.victim.id, h.sourceId, h.attackerId);
 			else _MESSAGE("PARRY: %08X parried %08X", h.victim.id, h.attackerId);
 			if(isSpellParry && g_cfg.deflectRecast && g_cfg.deflectMode == 1) SendReflectEvent((TESObjectREFR *)h.attackerActor, h.sourceId);
+			if(isSpellParry && g_cfg.deflectMode == 1 && g_cfg.deflectDispel) SendDispelEvent(h.sourceId);	// v0.49.1: modo Papyrus tambem tira do jogador o efeito que ja entrou
 			if(g_cfg.parryFx && !isArrowParry) SendStaggerEvent(h.victimRef, h.attackerId, 6);
 			{
 				float c = 0.0f, m = 0.0f;
@@ -4199,7 +4239,14 @@ namespace
 					g_parryCapUntil = GetTickCount() + (DWORD)g_cfg.parryCapMs;
 				}
 			}
-			const int ak = ParryAttacker(h, now);
+			if(bashCounter)
+			{
+				const float paid = g_bashPaid; g_bashPaid = 0.0f;
+				if(paid > 0.0f) RestoreAV((Actor *)h.victimRef, 26, paid);
+				static volatile LONG bcl = 0;
+				if(g_cfg.diag && InterlockedIncrement(&bcl) <= 40) _MESSAGE("BASH COUNTER: %08X countered by the bash (window %d ms), %.1f stamina refunded", h.attackerId, g_cfg.bashCounterMs, paid);
+			}
+			const int ak = ParryAttacker(h, now, bashCounter);
 			PerilousClear(h.attackerId);
 			if(ak && h.attackerActor)
 			{
@@ -5021,6 +5068,7 @@ namespace
 				}
 				else if(_stricmp(sn, "SBF_BashStart") == 0 || _stricmp(sn, "SBF_BashPowerStart") == 0)
 				{
+					if(sid == 0x14 && ModOn()) BashCounterOpen(snow);
 					if(sid != 0 && sid != 0x14 && g_cfg.stamEnabled && g_cfg.npcSwingCharge && ModOn()) QueueNpcSwing(sid, 2);
 				}
 				else if(_stricmp(sn, "SBF_StaggerStop") == 0 || _stricmp(sn, "SBF_BleedOutStop") == 0)
@@ -5098,7 +5146,7 @@ namespace
 						{
 							const LONG remBleed = hs->second.bleedUntil ? (LONG)(hs->second.bleedUntil - hn) : 0;
 							const LONG remLock  = hs->second.lockUntil  ? (LONG)(hs->second.lockUntil  - hn) : 0;
-							held = (remBleed > 0) || (hs->second.lockTier >= 3 && remLock > 0);	// v0.49.0: todo o tempo da quebra (antes so os ultimos 700 ms)
+							held = (remBleed > 0) || (hs->second.lockTier >= 3 && remLock > 0);	// v0.49.1: todo o tempo da quebra (antes so os ultimos 700 ms)
 						}
 					}
 					Unlock();
@@ -5226,7 +5274,7 @@ namespace
 		const bool r = ((NotifyFnT)orig)(holder, evn);
 		NoteBleedResult(holder, evn, r);
 		NoteBlockResend(holder, evn);
-		// v0.49.0: o grafo aceitou (ou recusou) o bloqueio do jogador? (com magia na mao o blockStart e recusado)
+		// v0.49.1: o grafo aceitou (ou recusou) o bloqueio do jogador? (com magia na mao o blockStart e recusado)
 		if(evn && evn->data && !g_ownNotify && ModOn())
 		{
 			__try
@@ -5791,6 +5839,12 @@ namespace
 		if(g_cfg.diag && InterlockedIncrement(&rl) <= 80) _MESSAGE("BLOCK-REACT: '%s' on the player (%s): %s, graph returned %d", ev, why, ok ? "ok" : "CRASHED inside the call (caught)", result ? 1 : 0);
 		return ok && result;
 	}
+	static float ReadHeadingSafe(TESObjectREFR * r)
+	{
+		float z = 0.0f;
+		__try { z = r->rot.z; } __except(EXCEPTION_EXECUTE_HANDLER) { z = 0.0f; }
+		return z;
+	}
 	void EmitParryFX(bool isParry, bool isPerfect)
 	{
 		if(!g_messaging) return;
@@ -5802,7 +5856,22 @@ namespace
 		if(!d) return;
 		const char * tag = isParry ? (isPerfect ? "perfect" : "normal") : "block";
 		const float explId = (float)(isParry ? (isPerfect ? 0xF39874 : 0x14D503) : 0x579A83);
-		PoiseModEvent evn("NahIDWin_ParryFX", tag, explId, (TESForm *)Engine::Player());
+		// v0.49.1: posicao das faiscas = 60 unidades a frente do jogador, a 105 de altura (onde a arma/escudo encontra o golpe), nao no chao.
+		// Vai empacotada em numArg: dx+128 | (dy+128)<<8 | dz<<16 (inteiros exactos num float). O Papyrus desempacota e poe la o efeito.
+		(void)explId;
+		float packed = 0.0f;
+		PlayerCharacter * fxp = Engine::Player();
+		if(fxp)
+		{
+			const float rz = ReadHeadingSafe((TESObjectREFR *)fxp);
+			int dx = (int)(60.0f * sinf(rz)), dy = (int)(60.0f * cosf(rz));
+			if(dx < -120) dx = -120;
+			if(dx > 120) dx = 120;
+			if(dy < -120) dy = -120;
+			if(dy > 120) dy = 120;
+			packed = (float)((dx + 128) + ((dy + 128) << 8) + (105 << 16));
+		}
+		PoiseModEvent evn("NahIDWin_ParryFX", tag, packed, (TESForm *)Engine::Player());
 		SafeSend(d, &evn);
 	}
 	void PlayerBlockReact(const char * why, bool isPerfect)
@@ -6097,7 +6166,7 @@ namespace
 		{ g_bowDrawing = 0; g_bowChargeDmgMult = 1.0f; return; }
 		float bw = 0.0f; int bty = 0;
 		ReadPlayerHand(1, &bw, &bty);
-		const bool holdingM1 = (g_m1DownTick != 0);	// v0.49.0: botao de ataque direito segundo o jogo (evento de input), nao o rato cru
+		const bool holdingM1 = (g_m1DownTick != 0);	// v0.49.1: botao de ataque direito segundo o jogo (evento de input), nao o rato cru
 		if((bty != 7 && bty != 9) || !holdingM1)
 		{
 			if(g_bowChargeDmgMult > 1.01f && (bty == 7 || bty == 9))
@@ -6129,10 +6198,39 @@ namespace
 		}
 	}
 
+	// v0.49.1: ganchos de motor ([Engine] CostHook / RegenHook, desligados por omissao). Ligados, o motor usa os nossos valores directamente
+	// e a compensacao frame-a-frame (TickStaminaRegen) e a cobranca por evento (PlayerSwingCore) deixam de existir: um unico dono.
+	volatile LONG g_engCostOn = 0;
+	volatile LONG g_engRegenOn = 0;
 	// v0.47.4: controlo nativo de regeneracao de estamina frame-a-frame (sem depender de Papyrus)
 	float PlayerArmor();
+	// v0.49.1: factor da regeneracao de estamina do jogador (0 = parada). As mesmas regras da compensacao por imagem.
+	float PlayerRegenFactor(DWORD now, float cur, float mx, PlayerCharacter * p)
+	{
+		const bool movingFast = ((p->actorState.flags04 & 0x0100) != 0);
+		const bool paused = movingFast ||
+			(g_bowDrawing != 0 && g_m1DownTick != 0) ||
+			(g_cfg.regenPostAttackMs > 0 && g_lastSwingTick && (now - g_lastSwingTick) < (DWORD)g_cfg.regenPostAttackMs) ||
+			(g_exhaustBlockUntil && (LONG)(now - g_exhaustBlockUntil) < 0);
+		if(paused) return 0.0f;
+		int cls = ArmorClass(PlayerArmor(), true);
+		if(cls < 1) cls = 1;
+		if(cls > 3) cls = 3;
+		float mult = 1.0f;
+		if(g_cfg.classRegen && g_cfg.classRegenPenalty > 0.0f)
+		{
+			float am = 1.0f - g_cfg.classRegenPenalty * (float)(cls - 1);
+			if(am < 0.10f) am = 0.10f;
+			mult *= am;
+		}
+		if(g_cfg.lowStamZone > 0.0f && (cur / mx) < g_cfg.lowStamZone && g_cfg.lowStamRegen > 0.0f && g_cfg.lowStamRegen < 1.0f)
+			mult *= g_cfg.lowStamRegen;
+		mult *= g_blockHeld ? g_cfg.regenBlockMult : g_cfg.regenNeutralMult;
+		return mult;
+	}
 	void TickStaminaRegen(DWORD now)
 	{
+		if(g_engRegenOn) return;	// v0.49.1: o gancho do motor e o dono da regeneracao
 		if(!g_cfg.stamEnabled || !ModOn() || AnyMenuOpen()) return;
 		PlayerCharacter * p = Engine::Player();
 		if(!p || Engine::LifeState((Actor *)p) != 0) return;
@@ -6359,7 +6457,7 @@ namespace
 			const bool isBlockStop = control && strings && (*control == strings->blockStop);
 			const bool isLeftAttack = control && strings && (*control == strings->leftAttack);
 			const bool isLegacyBlockControl = id && strcmp(id, "Left Attack/Block") == 0;
-			// v0.49.0: botao de ataque direito (rato, comando ou remapeado): o jogo diz quando esta premido
+			// v0.49.1: botao de ataque direito (rato, comando ou remapeado): o jogo diz quando esta premido
 			if(id && strcmp(id, "Right Attack/Block") == 0)
 			{
 				if(down) g_m1DownTick = GetTickCount() | 1u;
@@ -6566,12 +6664,23 @@ namespace
 		{
 			if(now - g_lastBashChargeTick < 250) return;
 			g_lastBashChargeTick = now;
+			BashCounterOpen(now);
 			int tl; ReadPlayerHand(0, &w, &tl);
 			if(w <= 0.0f) w = wR;
 			ty = tyR;
 		}
 		else if(left) ReadPlayerHand(0, &w, &ty);
 		else { w = wR; ty = tyR; }
+		if(g_engCostOn)
+		{
+			// v0.49.1 (CostHook): o motor ja cobrou o golpe com os nossos valores; aqui so se verifica a exaustao
+			float c1 = 1.0f, m1 = 0.0f;
+			if(ReadAV((Actor *)pl, 26, &c1, &m1) && c1 <= 0.0f && !g_playerExhausted)
+			{
+				if(N_TryExhaust(NULL)) SendExhaustEvent();
+			}
+			return;
+		}
 		static DWORD lastTick = 0;
 		static float lastPaid = 0.0f;
 		if(mode == 1) g_powerIntent = 0;
@@ -6590,6 +6699,7 @@ namespace
 			float c0 = 1.0f, m0 = 0.0f;
 			if(ReadAV((Actor *)pl, 26, &c0, &m0) && c0 < cost) unpaid = true;
 			RestoreAV((Actor *)pl, 26, -cost);
+			if(mode == 2) g_bashPaid = cost;
 			float cur = 1.0f, mx = 0.0f;
 			const bool gotAfter = ReadAV((Actor *)pl, 26, &cur, &mx);
 			static volatile LONG avLogged = 0;
@@ -6601,6 +6711,110 @@ namespace
 			}
 		}
 		if(g_playerExhausted && unpaid) N_SelfPoise(NULL, effMode == 1);
+	}
+
+	// ---- v0.49.1: ganchos de motor, verificados por desmontagem do TESV.exe 1.9.32.0 (os bytes sao conferidos antes de aplicar; se nao baterem nada e tocado) ----
+	// Custo do golpe: 0x0059A540 float __cdecl (ActorValueOwner * = actor + 0x60, BGSAttackData *). O proprio motor classifica o golpe
+	// em attackData+0x18: bit 1 = bash, bit 2 = golpe forte; golpe leve devolve 0 no jogo base. Chamadas: 0x006E75B8 (cobra) e 0x006F1598 (verifica se ha estamina).
+	// Regeneracao: 0x006DF560 float __thiscall (Actor *, int indiceAV). Unica chamada da regeneracao por imagem: 0x006E08E9 (taxa x tempo -> restaura).
+	typedef float (__cdecl * EngAttackCostFn)(void *, void *);
+	typedef float (__thiscall * EngRegenRateFn)(void *, int);
+	static EngAttackCostFn g_engOrigCost = (EngAttackCostFn)0x0059A540;
+	static EngRegenRateFn g_engOrigRegen = (EngRegenRateFn)0x006DF560;
+
+	static float __cdecl HookEngineAttackCost(void * avOwner, void * attackData)
+	{
+		float out = g_engOrigCost(avOwner, attackData);
+		if(!g_engCostOn || !avOwner || !attackData) return out;
+		__try
+		{
+			Actor * a = (Actor *)((UInt8 *)avOwner - 0x60);
+			if(a && a->formID == 0x14 && ModOn() && g_cfg.stamEnabled)
+			{
+				const UInt32 fl = *(UInt32 *)((UInt8 *)attackData + 0x18);
+				const int mode = (fl & 2u) ? 2 : ((fl & 4u) ? 1 : 0);
+				float w = 0.0f, wR = 0.0f; int ty = 0, tyR = 0;
+				ReadPlayerHand(1, &wR, &tyR);
+				w = wR; ty = tyR;
+				if(mode == 2) { int tl = 0; ReadPlayerHand(0, &w, &tl); if(w <= 0.0f) w = wR; }
+				SInt32 effMode = mode;
+				const float c = CalcSwingCost(mode, ty, w, &effMode);
+				out = (c > 0.0f) ? c : 0.0f;
+				if(mode == 2) g_bashPaid = out;
+			}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) { InterlockedIncrement(&g_faults); }
+		return out;
+	}
+
+	static float __fastcall HookEngineRegenRate(void * actor, void * edx, int av)
+	{
+		(void)edx;
+		float r = g_engOrigRegen(actor, av);
+		if(!g_engRegenOn || av != 26 || !actor) return r;
+		__try
+		{
+			if(((Actor *)actor)->formID == 0x14 && ModOn() && g_cfg.stamEnabled && !AnyMenuOpen())
+			{
+				float cur = 0.0f, mx = 0.0f;
+				if(ReadAV((Actor *)actor, 26, &cur, &mx) && mx > 0.0f) r *= PlayerRegenFactor(GetTickCount(), cur, mx, (PlayerCharacter *)actor);
+			}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) { InterlockedIncrement(&g_faults); }
+		return r;
+	}
+
+	static bool PatchEngineCall(uintptr_t site, uintptr_t expectTarget, void * hook, const char * what)
+	{
+		bool ok = false;
+		__try
+		{
+			UInt8 * p = (UInt8 *)site;
+			if(p[0] != 0xE8)
+			{
+				_MESSAGE("engine hook '%s': byte at %08X is %02X, not a call - left untouched", what, (unsigned)site, (unsigned)p[0]);
+			}
+			else
+			{
+				const int rel = *(int *)(p + 1);
+				if((uintptr_t)((intptr_t)site + 5 + rel) != expectTarget)
+				{
+					_MESSAGE("engine hook '%s': call at %08X goes to %08X, expected %08X - left untouched", what, (unsigned)site, (unsigned)((intptr_t)site + 5 + rel), (unsigned)expectTarget);
+				}
+				else
+				{
+					DWORD oldP = 0;
+					if(VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &oldP))
+					{
+						*(int *)(p + 1) = (int)((intptr_t)hook - ((intptr_t)site + 5));
+						VirtualProtect(p, 5, oldP, &oldP);
+						FlushInstructionCache(GetCurrentProcess(), p, 5);
+						ok = true;
+					}
+				}
+			}
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) { _MESSAGE("engine hook '%s': exception while patching (caught)", what); }
+		return ok;
+	}
+
+	void InstallEngineHooks()
+	{
+		static volatile LONG done = 0;
+		if(InterlockedCompareExchange(&done, 1, 0) != 0) return;
+		if(g_cfg.engCostHook)
+		{
+			int n = 0;
+			if(PatchEngineCall(0x006E75B8, 0x0059A540, (void *)&HookEngineAttackCost, "attack cost (charge)")) n++;
+			if(PatchEngineCall(0x006F1598, 0x0059A540, (void *)&HookEngineAttackCost, "attack cost (check)")) n++;
+			if(n == 2) { g_engCostOn = 1; _MESSAGE("engine hook: attack stamina cost ON (the engine charges the DLL cost)"); }
+			else _MESSAGE("engine hook: attack stamina cost OFF (%d of 2 call sites patched; the event-based charge stays)", n);
+		}
+		if(g_cfg.engRegenHook)
+		{
+			if(PatchEngineCall(0x006E08E9, 0x006DF560, (void *)&HookEngineRegenRate, "stamina regen rate")) { g_engRegenOn = 1; _MESSAGE("engine hook: stamina regen rate ON (single owner, per-frame compensation off)"); }
+			else _MESSAGE("engine hook: stamina regen rate OFF (the per-frame compensation stays)");
+		}
 	}
 
 	// Custo de estamina de um golpe do jogador. mode: 0 balanco normal, 1 golpe forte, 2 golpe de escudo.
@@ -7289,6 +7503,7 @@ namespace
 				InstallHitHook();
 				InstallProjectileHook();
 				InstallPlayerAddTargetHook();
+				InstallEngineHooks();
 				InstallPlayerAnimGraphHook();
 				InstallFrameHook();
 				InstallAttackInputHook();
@@ -7429,7 +7644,9 @@ static void KhaosOnResetDefaults()
 	KhaosHost::WriteIniI("Magic", "DeflectReflectPct", 50);
 	KhaosHost::WriteIniI("Parry", "WindowMs", 1200);
 	KhaosHost::WriteIniI("Parry", "PerfectWindowMs", 150);
-	KhaosHost::WriteIniI("Parry", "AttackerStagger", 1);
+	KhaosHost::WriteIniI("Parry", "AttackerStagger", 0);
+	KhaosHost::WriteIniI("Parry", "BashCounter", 1);
+	KhaosHost::WriteIniI("Parry", "BashCounterWindowMs", 250);
 	KhaosHost::WriteIniI("Parry", "BlockReactEvents", 1);
 	KhaosHost::WriteIniI("Difficulty", "Profile", 1);
 	KhaosHost::WriteIniI("Difficulty", "ManagePlayerDamage", 0);

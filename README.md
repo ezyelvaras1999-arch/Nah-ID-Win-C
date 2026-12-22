@@ -1,5 +1,7 @@
 # NAH-I-D-WIN (NahIDWin)
 
+> **v0.49.1** - parry normal sem stagger por omissao; parry por bash (contra-golpe, janela 250 ms, custo devolvido se acertar); faiscas a frente do jogador a altura do peito; Deflect: modo Papyrus tambem dissipa o efeito, diagnostico ADD-TARGET CALLED; perfeito limitado a 400 ms (ini antigo de 1000 ms volta a 150); ganchos de motor opcionais [Engine] CostHook/RegenHook (desligados).
+
 > **v0.49.0** - bloqueio/parry so contam se o grafo aceitou o bloqueio (acabou o parry com magia na mao); janela de parry 1,2 s (max 2 s) e perfeita 150 ms; Deflect reescrito (efeito nao entra com a defesa levantada, efeitos anteriores dissipados, dano refletido 20-50% que pode matar, custo de magicka por dano total); stagger: limite NoFall opcional, NPC sem atacar durante toda a quebra, contador de eventos poise aceites/recusados; Perilous para todos os NPC por evento; botao de ataque lido do input do jogo; versao unica; patch Nemesis fundido (POISE + stglck + SBF).
 
 > v0.31.0 - desligar/reparar/desinstalar retiram de verdade os feiticos e o perk dados aos NPCs (o SPID ja nao e preciso); janela de confirmacao e relatorio no botao Reparar; execucao Vanilla/VioLens ligada a postura quebrada; tecla E executa o alvo de postura quebrada. Ver LEIA-ME_0.31.0.txt.

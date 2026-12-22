@@ -381,8 +381,10 @@ namespace KhaosHost
 		// Tab 1: Parry & Block
 		list.push_back({ 1, kToggle, Tr("Parry enabled",             "Parry ativo",               "Parry activo"),            "Interruptores", "Parry",                          0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kInt,    Tr("Parry window",              "Janela de parry",           "Ventana de parry"),        "Parry",         "WindowMs",                       100, 2000, 50, 1200, "%d ms", nullptr, 0, kActNone });
-		list.push_back({ 1, kInt,    Tr("Perfect parry window",      "Janela parry perfeito",     "Ventana parry perfecto"),  "Parry",         "PerfectWindowMs",                50, 1000, 25, 150, "%d ms", nullptr, 0, kActNone });
-		list.push_back({ 1, kToggle, Tr("Attacker stagger lv.1",     "Stagger niv.1 atacante",    "Stagger niv.1 atacante"),  "Parry",         "AttackerStagger",                0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("Perfect parry window",      "Janela parry perfeito",     "Ventana parry perfecto"),  "Parry",         "PerfectWindowMs",                50, 400, 25, 150, "%d ms", nullptr, 0, kActNone });
+		list.push_back({ 1, kToggle, Tr("Attacker stagger lv.1",     "Stagger niv.1 atacante",    "Stagger niv.1 atacante"),  "Parry",         "AttackerStagger",                0, 1, 1, 0, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 1, kToggle, Tr("Bash counter (parry by bash)","Contra-golpe por bash",   "Contragolpe por bash"),    "Parry",         "BashCounter",                    0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("Bash counter window",       "Janela do contra-golpe",    "Ventana del contragolpe"), "Parry",         "BashCounterWindowMs",            100, 600, 25, 250, "%d ms", nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Continuous deflect (magic)","Deflect continuo (magia)",  "Deflect continuo (magia)"),"Interruptores", "Deflect",                        0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Recast deflected spell",    "Relancar magia (recast)",   "Relanzar magia (recast)"), "Magic",         "DeflectRecast",                  0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Reflect can kill",          "Reflexo pode matar",        "Reflejo puede matar"),     "Magic",         "DeflectCanKill",                 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
@@ -409,6 +411,8 @@ namespace KhaosHost
 
 		// Tab 3: Stamina & Bow Charge
 		list.push_back({ 3, kToggle, Tr("Stamina system",            "Sistema de estamina",       "Sistema de estamina"),     "Interruptores", "Stamina",          0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 3, kToggle, Tr("Engine hook: attack cost (restart)","Gancho motor: custo golpe (reiniciar)","Gancho motor: coste golpe (reiniciar)"), "Engine", "CostHook", 0, 1, 1, 0, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 3, kToggle, Tr("Engine hook: regen (restart)","Gancho motor: regen (reiniciar)","Gancho motor: regen (reiniciar)"), "Engine", "RegenHook", 0, 1, 1, 0, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 3, kToggle, Tr("Own regen",                 "Regeneracao propria",       "Regeneracion propia"),     "Stamina",       "OwnRegen",         0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 3, kFloat,  Tr("Player regen rate",         "Taxa regen jogador",        "Tasa regen jugador"),      "Stamina",       "PlayerStaminaRate",0.5f, 20.0f, 0.5f, 5.0f, "%.1f/s", nullptr, 0, kActNone });
 		list.push_back({ 3, kFloat,  Tr("Neutral regen mult",        "Regen neutro (mult)",       "Regen neutro (mult)"),     "Stamina",       "RegenNeutralMult", 1.0f, 2.5f, 0.05f, 1.40f, "x%.2f", nullptr, 0, kActNone });

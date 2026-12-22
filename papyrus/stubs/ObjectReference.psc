@@ -7,3 +7,5 @@ int Function GetItemCount(Form akItem) native
 Function RemoveItem(Form akItemToRemove, int aiCount = 1, bool abSilent = false, ObjectReference akOtherContainer = None) native
 Function SetAnimationVariableInt(string arVariableName, int aiNewValue) native
 float Function GetHeadingAngle(ObjectReference akOther) native
+Function MoveTo(ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0, bool abMatchRotation = true) native
+Function Delete() native

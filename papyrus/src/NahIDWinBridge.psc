@@ -49,7 +49,7 @@ float sInitAt = 0.0
 Function LateInit()
 	RegisterInputs()
 	ZeroVanillaCosts()
-	NahIDWinNative.Log("bridge 0.49.0: late init pass " + sInitStage)
+	NahIDWinNative.Log("bridge 0.49.1: late init pass " + sInitStage)
 EndFunction
 
 ; A DLL avisa quando um save e carregado: os registos de animacao perdem-se, entao registamos de novo.
@@ -106,7 +106,7 @@ Function OnNahLoad(string eventName, string strArg, float numArg, Form sender)
 	sInitStage = 2
 	RegisterInputs()
 	RegisterForSingleUpdate(0.5)
-	NahIDWinNative.Log("bridge 0.49.0: eventos de mod e de animacao registados")
+	NahIDWinNative.Log("bridge 0.49.1: eventos de mod e de animacao registados")
 	; o Inpa reaplica os Game Settings dele ao carregar (bloqueio dos NPCs a 0.60); depois disso repomos o valor escolhido no menu
 	Utility.Wait(8.0)
 	ApplyNpcBlock()
@@ -691,7 +691,7 @@ Function OnNahReflect(string eventName, string strArg, float numArg, Form sender
 	endif
 EndFunction
 
-; v0.49.0: Deflect - efeito hostil que ja tinha acertado antes de levantares a defesa: dissipa-o do jogador.
+; v0.49.1: Deflect - efeito hostil que ja tinha acertado antes de levantares a defesa: dissipa-o do jogador.
 Function OnNahDispel(string eventName, string strArg, float numArg, Form sender)
 	Spell sp = Game.GetForm(strArg as int) as Spell
 	if sp
@@ -1175,7 +1175,25 @@ Function OnNahParryFX(string eventName, string strArg, float numArg, Form sender
 		ex = exParryNorm
 	endif
 	if ex
-		victim.PlaceAtMe(ex)
+		; v0.49.1: a DLL manda a posicao das faiscas (a frente do jogador, a altura do peito) empacotada em numArg: dx+128 | (dy+128)*256 | dz*65536
+		int pk = numArg as int
+		ObjectReference mk = None
+		if pk >= 6881280
+			Form xm = Game.GetForm(0x0000003B)
+			if xm
+				mk = victim.PlaceAtMe(xm)
+			endif
+		endif
+		if mk
+			float fx = ((pk % 256) - 128) as float
+			float fy = (((pk / 256) % 256) - 128) as float
+			float fz = (pk / 65536) as float
+			mk.MoveTo(victim, fx, fy, fz, false)
+			mk.PlaceAtMe(ex)
+			mk.Delete()
+		else
+			victim.PlaceAtMe(ex)
+		endif
 	endif
 EndFunction
 

@@ -1,0 +1,21 @@
+NahIDWin 0.49.1 - repositorio completo (substitui tudo). Por compilar e testar.
+
+O QUE MUDOU
+1. Parry normal: o atacante ja NAO leva stagger por omissao ([Parry] AttackerStagger=0). Liga no menu se quiseres.
+2. Parry por bash (contra-golpe): [Parry] BashCounter=1, janela BashCounterWindowMs=250 (100-600). A janela abre quando o teu bash comeca.
+   Se um golpe de frente te acerta dentro dela: conta como parry perfeito, o atacante leva stagger e a estamina do bash e devolvida.
+   Se ninguem bate na janela, o custo do bash fica pago.
+3. Janela perfeita: maximo 400 ms. O valor antigo de 1000 ms no teu ini passa a ser lido como 150 ms. Menu: 50-400.
+4. Faiscas: saem 60 unidades a frente do jogador, a 105 de altura (ponto de contacto), nao do chao. NOTA: nao e a posicao exacta do no da arma/escudo -
+   isso exige leitura de nos 3D cujos enderecos nao verifiquei no TESV; fica para quando houver prova.
+5. Deflect: a estrutura que a DLL le em MagicTarget::AddTarget foi VERIFICADA no teu TESV.exe (esta certa). Nenhum log teu tinha ADD-TARGET, portanto o modo DLL
+   nunca foi visto a funcionar. Agora o log mostra "ADD-TARGET CALLED" (4 primeiras vezes). O modo Papyrus (DeflectMode=1) deixa o efeito entrar e relanca;
+   agora tambem dissipa o efeito do jogador. PARA TESTAR: DeflectMode=0 (DLL) e enviar o log.
+6. Ganchos de motor (desligados): [Engine] CostHook=1 e/ou RegenHook=1 (precisam de reiniciar). Verificados no TESV 1.9.32:
+   custo do golpe 0x59A540 (chamadas 0x6E75B8 e 0x6F1598), regen 0x6DF560 (chamada 0x6E08E9). A DLL confere os bytes antes de aplicar; se nao baterem, nao toca em nada.
+   Ligados, o motor usa os nossos valores e a compensacao por imagem / cobranca por evento param. Golpe leve usa a mao direita para peso/tipo.
+   Procurar no log: "engine hook: ... ON/OFF".
+7. Versao 0.49.1 em tudo. Papyrus: OnNahParryFX e stubs ObjectReference (MoveTo, Delete) - recompilar os .psc.
+
+IMPORTANTE: o teu NahIDWin.ini antigo manda sobre os padroes novos (AttackerStagger, DeflectMode, PerfectWindowMs). Usa o ini deste zip.
+Nemesis: continua o patch fundido da 0.49.0.
