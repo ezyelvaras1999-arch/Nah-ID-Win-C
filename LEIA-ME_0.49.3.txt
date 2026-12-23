@@ -1,0 +1,30 @@
+NahIDWin 0.49.3 - repositorio completo (inclui tudo da 0.49.2). Por compilar e testar.
+
+NOVO NA 0.49.3
+A. FAISCAS NA POSICAO EXACTA: a DLL le a posicao mundial do no "WEAPON" (arma) ou "SHIELD" (escudo, se tens escudo) do teu esqueleto
+   (SKSE 1.7.3: GetNiRootNode + GetObjectByName + m_worldTransform, confirmado nos cabecalhos do SKSE) e o Papyrus poe la a explosao.
+   Se o no nao for lido, usa a posicao antiga a frente do peito. O log diz "FX position: WEAPON node offset ..." (6 primeiras vezes).
+   NOTA: e o no da MAO/arma (o punho), nao a ponta da lamina.
+B. DEFLECT TAMBEM BLOQUEIA gritos, doencas e habilidades hostis (como o Inpa): [Magic] DeflectAllTypes=1 (menu: "Deflect gritos/doencas/habilidades").
+   Estes so sao BLOQUEADOS; apenas feiticos e poderes sao tambem devolvidos. Desligado = so feiticos/poderes.
+
+NA 0.49.2
+
+1. ERRO RAIZ CORRIGIDO: a linha de log "hit: victim=..." do OnHit tinha 27 campos e 26 valores. Falhava em TODOS os golpes (ONHIT-FAULT stage=7,
+   faults==hits) e a protecao __try escondia isso: o stagger/poise/postura que vem depois da linha nao corria. Era um erro antigo (ja na 0.48.8).
+   tools/check_printf.py confere todas as chamadas de log (campos vs valores); corre-o antes de cada versao. Resultado actual: nenhuma.
+2. DEFLECT so pela DLL, no caminho do Inpa:
+   defesa levantada e aceite pelo jogo (ou parry) -> AddTarget recusa criar o efeito (sem veneno/fogo/gelo) -> a magia volta do jogador para o
+   conjurador por Cast (no maximo 1 vez por 0,5 s por conjurador). Precisa de 10 de magicka (como o Inpa). So feiticos, poderes e poderes menores
+   (gritos, habilidades e doencas passam). Custo de magicka proporcional ao feitico (DeflectCostWeapon / DeflectCostShield).
+   Mesmo feitico em 300 ms (concentracao, varios efeitos) passa gratis e ja devolvido.
+   Removido: DeflectMode (modo Papyrus/Ward) e DeflectCanKill. DeflectReflectPct passa a ser so o retorno de poise/postura ao conjurador
+   (o dano de vida e o do proprio feitico devolvido). O dano da vida directo foi retirado para nao contar duas vezes.
+   O log mostra na abertura "deflect: DLL-only ... enabled=.. recast=.. cost..." e, por feitico, "ADD-TARGET RAW ... type=.. ward=.." e "ADD-TARGET DEFLECT".
+3. FAISCAS: o evento Papyrus tipo 6 (DoParryFX) punha a explosao no chao/pes e ainda atrasava ~330 ms: removido. Ficam so as da DLL (a frente do jogador, a altura do peito).
+   Respeitam [Parry] Effects.
+4. Papyrus: recompilar os .psc (OnNahStagger sem o ramo 6; DoParryFX removido).
+5. O teu ini antigo ainda tem DeflectMode/DeflectCanKill: sao ignorados. Usa o ini deste zip.
+
+TESTE PEDIDO: luta contra um mago e contra a aranha de veneno com a defesa levantada. Envia o log (procura ADD-TARGET RAW / DEFLECT).
+Deflect com tipos: type=0 feitico, 2 poder, 3 poder menor, 11 grito. Se o veneno da aranha aparecer com outro type, diz-me o numero.

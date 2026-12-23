@@ -1,5 +1,9 @@
 # NAH-I-D-WIN (NahIDWin)
 
+> **v0.49.3** - faiscas na posicao exacta do no da arma/escudo (WEAPON/SHIELD); Deflect tambem bloqueia gritos, doencas e habilidades hostis (`[Magic] DeflectAllTypes`, so se devolvem feiticos/poderes). Inclui a 0.49.2:
+
+> **v0.49.2** - corrigida a linha de log do OnHit (27 campos, 26 valores: falhava em todos os golpes e saltava o stagger); Deflect so pela DLL no caminho do Inpa (efeito recusado, magia devolvida por Cast, custo proporcional); faiscas so da DLL (removido o caminho Papyrus que as punha nos pes); tools/check_printf.py.
+
 > **v0.49.1** - parry normal sem stagger por omissao; parry por bash (contra-golpe, janela 250 ms, custo devolvido se acertar); faiscas a frente do jogador a altura do peito; Deflect: modo Papyrus tambem dissipa o efeito, diagnostico ADD-TARGET CALLED; perfeito limitado a 400 ms (ini antigo de 1000 ms volta a 150); ganchos de motor opcionais [Engine] CostHook/RegenHook (desligados).
 
 > **v0.49.0** - bloqueio/parry so contam se o grafo aceitou o bloqueio (acabou o parry com magia na mao); janela de parry 1,2 s (max 2 s) e perfeita 150 ms; Deflect reescrito (efeito nao entra com a defesa levantada, efeitos anteriores dissipados, dano refletido 20-50% que pode matar, custo de magicka por dano total); stagger: limite NoFall opcional, NPC sem atacar durante toda a quebra, contador de eventos poise aceites/recusados; Perilous para todos os NPC por evento; botao de ataque lido do input do jogo; versao unica; patch Nemesis fundido (POISE + stglck + SBF).
@@ -190,7 +194,7 @@ GPL-3.0 (see `nahidwin/LICENSE`). Build base and addresses from FreeClimb LE / S
 - **One master switch.** With Inpa (Mode 1) the on/off switch is the global `zzzSekiro_MCM_turn` of the save, the same one the menu shows. A new save with the menu showing "off" now really does nothing: no stamina costs, no regen changes, no poise/posture. `[General] Enabled` only applies in Mode 0. Turning the mod off in the menu restores the game settings the mod had zeroed.
 - **Lighter Papyrus.** `[Performance] NativeEquipment=1`: the DLL reads the worn armor itself; the 0.5 s loop and each swing no longer do ~15 engine calls. The log summary now shows Papyrus latency per event type.
 - **Swing cost in the DLL (stage C).** `[Performance] NativeSwing=1`: the DLL charges the stamina of each swing (weapon weight/type read natively), starts exhaustion and the exhausted self-poise, with no Papyrus per swing. Same formulas as before; the cost is charged when the attack starts. 0 = old Papyrus way.
-- **Inpa's deflect.** In Mode 1 the mod's own magic deflect is off; Inpa's original ward deflect runs untouched.
+- **Deflect (v0.49.2).** DLL only, Inpa's order: defence raised and accepted by the game -> `AddTarget` refuses to create the hostile effect (no poison/fire/frost) -> the spell is cast back from the player at the caster (Papyrus `Cast`, 0.5 s per caster). Needs 10 magicka; spells/powers/lesser powers are blocked and cast back; shouts, diseases and abilities are only blocked (`DeflectAllTypes`); magicka cost proportional to the spell.
 - **Diagnostics.** The log shows `MOD SWITCH` and `INPA-CTL` lines (changes of `zzzSekiro_control`, with a warning if it stays at 1 after the window).
 - The `.psc` files changed: recompile the `.pex`.
 

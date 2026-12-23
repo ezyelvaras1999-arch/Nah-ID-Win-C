@@ -295,15 +295,6 @@ namespace KhaosHost
 		return l == 1 ? cPt : (l == 2 ? cEs : cEn);
 	}
 
-	inline const char * const * ChoicesDeflectMode()
-	{
-		static const char * cEn[] = { "Native (AddTarget)", "ESP (Ward)" };
-		static const char * cPt[] = { "Nativo (AddTarget)", "ESP (Ward)" };
-		static const char * cEs[] = { "Nativo (AddTarget)", "ESP (Ward)" };
-		const int l = Lang();
-		return l == 1 ? cPt : (l == 2 ? cEs : cEn);
-	}
-
 	inline const char * const * ChoicesHudPreset()
 	{
 		static const char * en[] = { "RPG Classic" };
@@ -387,10 +378,9 @@ namespace KhaosHost
 		list.push_back({ 1, kInt,    Tr("Bash counter window",       "Janela do contra-golpe",    "Ventana del contragolpe"), "Parry",         "BashCounterWindowMs",            100, 600, 25, 250, "%d ms", nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Continuous deflect (magic)","Deflect continuo (magia)",  "Deflect continuo (magia)"),"Interruptores", "Deflect",                        0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Recast deflected spell",    "Relancar magia (recast)",   "Relanzar magia (recast)"), "Magic",         "DeflectRecast",                  0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 1, kToggle, Tr("Reflect can kill",          "Reflexo pode matar",        "Reflejo puede matar"),     "Magic",         "DeflectCanKill",                 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 1, kToggle, Tr("Deflect shouts/diseases/abilities","Deflect gritos/doencas/habilidades","Deflect gritos/enfermedades/habilidades"), "Magic",         "DeflectAllTypes",                  0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Dispel effects on raise",   "Dissipar efeitos ao defender", "Disipar efectos al defender"), "Magic",    "DeflectDispelOnRaise",           0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 1, kChoice, Tr("Magic deflect mode",        "Modo deflect magia",        "Modo deflect magia"),      "Magic",         "DeflectMode",                    0, 1, 1, 0, nullptr, ChoicesDeflectMode(), 2, kActNone });
-		list.push_back({ 1, kInt,    Tr("Reflected damage",          "Dano refletido",            "Dano reflejado"),          "Magic",         "DeflectReflectPct",              0, 100, 5, 35, "%d%%", nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("Deflect poise/posture return","Poise/postura devolvido",   "Poise/postura devuelto"),          "Magic",         "DeflectReflectPct",              0, 100, 5, 35, "%d%%", nullptr, 0, kActNone });
 		list.push_back({ 1, kFloat,  Tr("Stamina recovered on parry","Estamina recup. no parry",  "Estamina recup. en parry"),"Parry",         "DefenderStaminaRecoverFraction", 0.0f, 1.0f, 0.05f, 0.30f, "%.0f%%", nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Native sounds",             "Sons nativos",              "Sonidos nativos"),         "Parry",         "NativeSound",                    0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Sparks (parry only)",       "Faiscas (so no parry)",     "Chispas (solo parry)"),    "Parry",         "Effects",                        0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
