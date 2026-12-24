@@ -391,6 +391,7 @@ namespace KhaosHost
 		list.push_back({ 2, kToggle, Tr("Posture enabled",           "Postura ativa",             "Postura activa"),          "Interruptores", "Posture",         0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 2, kFloat,  Tr("Posture difficulty",        "Dificuldade de postura",    "Dificultad de postura"),   "Posture",       "Difficulty",      0.25f, 3.0f, 0.05f, 1.0f, "x%.2f", nullptr, 0, kActNone });
 		list.push_back({ 2, kFloat,  Tr("Guard break damage",        "Dano de guard break",       "Dano de guard break"),     "GuardBreak",    "DamageMult",      1.0f, 3.0f, 0.05f, 1.1f, "x%.2f", nullptr, 0, kActNone });
+		list.push_back({ 2, kFloat,  Tr("Player max poise scale",     "Escala do poise do jogador", "Escala poise jugador"),   "Poise",         "MaxScalePlayer",  0.5f, 6.0f, 0.1f, 2.5f, "x%.1f", nullptr, 0, kActNone });
 		list.push_back({ 2, kFloat,  Tr("Bleedout / break time",     "Bleedout / exaustao",       "Bleedout / agotamiento"),  "Posture",       "BleedOutSeconds", 1.0f, 10.0f, 0.5f, 4.0f, "%.1f s", nullptr, 0, kActNone });
 		list.push_back({ 2, kToggle, Tr("Manage resistances",        "Gerir resistencias",        "Gestionar resistencias"),  "Resist",        "ManageResistances", 0, 1, 1, 0, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 2, kInt,    Tr("Max magic/elem resist",     "Resist. magica/elem max",   "Resist. magica max"),      "Resist",        "MaxResistance",     0, 100, 1, 85, "%d%%", nullptr, 0, kActNone });
@@ -446,6 +447,7 @@ namespace KhaosHost
 		list.push_back({ 5, kFloat,  Tr("Perilous dmg mult",         "Perilous mult dano",        "Perilous mult dano"),      "Perilous",      "DamageMult",          1.0f, 4.0f, 0.1f, 1.5f, "%.2f", nullptr, 0, kActNone });
 		list.push_back({ 5, kFloat,  Tr("Perilous boss dmg mult",    "Perilous dano boss",        "Perilous dano jefe"),      "Perilous",      "BossDamageMult",      1.0f, 5.0f, 0.1f, 2.0f, "%.2f", nullptr, 0, kActNone });
 		list.push_back({ 5, kFloat,  Tr("Perilous poise mult",       "Perilous mult poise",       "Perilous mult poise"),     "Perilous",      "PoiseMult",           1.0f, 4.0f, 0.1f, 1.5f, "%.2f", nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Perilous breaks guard",      "Perilous quebra a guarda",  "Perilous rompe guardia"),  "Perilous",      "GuardBreak",          0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kFloat,  Tr("Perilous posture mult",     "Perilous mult postura",     "Perilous mult postura"),   "Perilous",      "PostureMult",         1.0f, 4.0f, 0.1f, 1.5f, "%.2f", nullptr, 0, kActNone });
 		list.push_back({ 5, kToggle, Tr("Perilous sound",            "Som Perilous",              "Sonido Perilous"),         "Perilous",      "SoundEnabled",        0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kToggle, Tr("Perilous slow-mo",          "Slow-mo Perilous",          "Slow-mo Perilous"),        "Perilous",      "SlowMoEnabled",       0, 1, 1, 1, nullptr, nullptr, 0, kActNone });

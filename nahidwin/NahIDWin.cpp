@@ -9,7 +9,7 @@
 // Nao ha nenhum script em ciclo.
 //
 // Versao unica do projeto: muda SO aqui (e no .ini / LEIA-ME).
-#define NAHIDWIN_VERSION "0.49.3"
+#define NAHIDWIN_VERSION "0.49.4"
 // Como se provoca o stagger (StaggerMode no .ini):
 //   0 = (por omissao) o plugin envia UM evento de mod ("NahIDWin_Stagger") por stagger; um script
 //       Papyrus minimo (NahIDWinBridge) recebe-o e lanca um feitico de stagger do proprio jogo.
@@ -336,6 +336,7 @@ namespace
 		float	kokusenCritMult, kokusenLethalHpFrac;
 		int		perilEnabled, perilChance, perilBossChance, perilWindowMs;
 		float	perilCooldown, perilDmgMult, perilBossDmgMult, perilPoiseMult, perilBossPoiseMult, perilPostureMult, perilBossPostureMult;
+		int		perilGuardBreak;
 		float	perilParryPosture, perilRange;
 		int		perilSound, perilSlowMo, perilSlowMoMs;
 		float	perilSlowMoMult;
@@ -607,7 +608,7 @@ namespace
 		c.lockSecondsPlayer = IniF("StaggerLock", "SecondsPlayer", 2.0f);
 		c.lockPostureMult = IniF("StaggerLock", "PostureMult", 3.0f);
 		c.severePostureMult = IniF("Classes", "SeverePostureMult", 2.0f);
-		c.lightCooldownPlayerMs = IniI("Stagger", "LightCooldownPlayerMs", 1800);
+		c.lightCooldownPlayerMs = IniI("Stagger", "LightCooldownPlayerMs", 1200);
 		c.mediumOnPower	= IniI("Stagger", "MediumOnPowerAttack", 1);
 
 		c.massMult		= IniF("Poise", "MassMult", 20.0f);
@@ -617,7 +618,7 @@ namespace
 		c.regenSeconds	= IniF("Poise", "RegenSeconds", 10.0f);
 		c.regenDelay	= IniF("Poise", "RegenDelaySeconds", 3.0f);
 		c.playerTakenMult = IniF("Poise", "PlayerTakenMult", 1.5f);
-		c.poiseMaxScalePlayer = IniF("Poise", "MaxScalePlayer", 4.5f);
+		c.poiseMaxScalePlayer = IniF("Poise", "MaxScalePlayer", 2.5f);
 		c.poiseMaxScaleNpc = IniF("Poise", "MaxScaleNPC", 9.0f);
 		c.npcTakenMult	= IniF("Poise", "NPCTakenMult", 2.5f);
 
@@ -847,6 +848,7 @@ namespace
 		c.perilDmgMult	= IniF("Perilous", "DamageMult", 1.5f);
 		c.perilBossDmgMult	= IniF("Perilous", "BossDamageMult", 2.0f);
 		c.perilPoiseMult	= IniF("Perilous", "PoiseMult", 1.5f);
+		c.perilGuardBreak	= IniI("Perilous", "GuardBreak", 1);
 		c.perilBossPoiseMult	= IniF("Perilous", "BossPoiseMult", 2.0f);
 		c.perilPostureMult	= IniF("Perilous", "PostureMult", 1.5f);
 		c.perilBossPostureMult	= IniF("Perilous", "BossPostureMult", 2.0f);
@@ -1439,14 +1441,26 @@ namespace
 		__except(EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}
 
+	static volatile LONG g_atCallsAll = 0, g_atCallsPlayer = 0;
+	static UInt32 ReadTargetFormId(void * self)
+	{
+		__try { return ((Actor *)((UInt8 *)self - 0x54))->formID; }
+		__except(EXCEPTION_EXECUTE_HANDLER) { return 0; }
+	}
 	bool __fastcall HookPlayerAddTarget(void * self, void * edx, void * data)
 	{
 		(void)edx;
+		{
+			// v0.49.4: contagem de TODAS as chamadas (Actor, Character e Player), para saber por onde entram os efeitos
+			const LONG nAll = InterlockedIncrement(&g_atCallsAll);
+			if(g_cfg.diag && nAll <= 6) _MESSAGE("ADD-TARGET ANY: call %d target=%08X", (int)nAll, (unsigned)ReadTargetFormId(self));
+		}
 		if(self && data && g_cfg.deflectEnabled && ModOn())
 		{
 			Actor * target = (Actor *)((UInt8 *)self - 0x54);
 			if(target && target->formID == 0x14)
 			{
+				InterlockedIncrement(&g_atCallsPlayer);
 				TESObjectREFR * caster = nullptr;
 				UInt32 spellId = 0;
 				float mag = 0.0f, dur = 0.0f;
@@ -1524,25 +1538,30 @@ namespace
 		return g_origPlayerAddTarget ? g_origPlayerAddTarget(self, data) : false;
 	}
 
+	static bool PatchVtblSlot(uintptr_t slot, uintptr_t expect, void * hook)
+	{
+		__try
+		{
+			if(*(uintptr_t *)slot != expect) return false;
+			DWORD oldP = 0;
+			if(!VirtualProtect((void *)slot, 4, PAGE_EXECUTE_READWRITE, &oldP)) return false;
+			*(void **)slot = hook;
+			VirtualProtect((void *)slot, 4, oldP, &oldP);
+			return true;
+		}
+		__except(EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+	// v0.49.4: a mesma funcao (0x006ED250) esta nas tres tabelas MagicTarget (Actor 0x010CFC24, Character 0x010D163C, Player 0x010D1F84, todas verificadas no TESV.exe).
+	// Gancho nas tres: o log mostra por qual delas os efeitos chegam ao jogador. A logica do Deflect so age quando o alvo e o jogador.
 	void InstallPlayerAddTargetHook()
 	{
 		if(InterlockedCompareExchange(&g_addTargetHookInstalled, 1, 0) != 0) return;
-		const uintptr_t playerAddTargetSlot = 0x010D1F84;	// PlayerCharacter MagicTarget vtbl[1] (0x010D1F80 + 4)
-		__try
-		{
-			DWORD oldP = 0;
-			if(VirtualProtect((void *)playerAddTargetSlot, 4, PAGE_EXECUTE_READWRITE, &oldP))
-			{
-				g_origPlayerAddTarget = *(ActorAddTargetFn *)playerAddTargetSlot;
-				*(void **)playerAddTargetSlot = (void *)&HookPlayerAddTarget;
-				VirtualProtect((void *)playerAddTargetSlot, 4, oldP, &oldP);
-			}
-			_MESSAGE("player MagicTarget::AddTarget hook installed (orig=%08X slot=0x010D1F84, player-only)", (unsigned)(uintptr_t)g_origPlayerAddTarget);
-		}
-		__except(EXCEPTION_EXECUTE_HANDLER)
-		{
-			_MESSAGE("player MagicTarget::AddTarget hook FAILED");
-		}
+		const uintptr_t kOrig = 0x006ED250;
+		const uintptr_t slots[3] = { 0x010CFC24, 0x010D163C, 0x010D1F84 };
+		g_origPlayerAddTarget = (ActorAddTargetFn)kOrig;
+		int ok = 0;
+		for(int i = 0; i < 3; i++) if(PatchVtblSlot(slots[i], kOrig, (void *)&HookPlayerAddTarget)) ok |= (1 << i);
+		_MESSAGE("MagicTarget::AddTarget hook: slots patched mask=%d (1 Actor, 2 Character, 4 Player), orig=%08X", ok, (unsigned)kOrig);
 	}
 
 	// ---- v0.48.6: Player BSTEventSink<BSAnimationGraphEvent> hook (verificado no TESV.exe 1.9.32.0 via RTTI) ----
@@ -3838,6 +3857,11 @@ namespace
 
 		if(h.attackerIsActor && h.attacker.isPlayer && h.sourceKind == 1) g_plWeaponType = h.weaponType;
 		g_ohStage = 5;
+		if(g_cfg.diag && h.victim.isPlayer && h.sourceKind == 2 && h.attackerIsActor)
+		{
+			static volatile LONG sl = 0;
+			if(InterlockedIncrement(&sl) <= 10) _MESSAGE("SPELL-HIT on player: src=%08X attacker=%08X addTarget calls all=%d player=%d", (unsigned)h.sourceId, (unsigned)h.attackerId, (int)g_atCallsAll, (int)g_atCallsPlayer);
+		}
 		bool parry = false, immune = false, parryPerfect = false;
 		if(g_cfg.dbgNoParry)
 		{
@@ -3875,7 +3899,7 @@ namespace
 
 		if(perilHit)
 		{
-			if(!parry && !immune) { _MESSAGE("PERILOUS attack landed on player (block ignored) by %08X (boss=%d)", h.attackerId, perilBoss ? 1 : 0); KochoAddFlow(-15.0f, 0, false, now); }
+			if(!parry && !immune) { _MESSAGE("PERILOUS attack landed on player (guard broken=%d) by %08X (boss=%d)", g_cfg.perilGuardBreak ? 1 : 0, h.attackerId, perilBoss ? 1 : 0); KochoAddFlow(-15.0f, 0, false, now); }
 			if(parry) { _MESSAGE("PERILOUS attack parried: %08X takes extra posture", h.attackerId); KochoAddFlow(28.0f, 5, true, now); KochoSetAlert("PERILOUS PARRY!", false, now); }
 		}
 		else if(parry && h.victim.isPlayer)
@@ -3906,7 +3930,8 @@ namespace
 		const bool heavyAtk = (h.flags & (TESHitEvent::kFlag_PowerAttack | TESHitEvent::kFlag_Bash)) != 0 || atkCls == 4;
 		const int diffEff = (atkCls > defCls && !heavyAtk) ? atkCls - defCls - 1 : atkCls - defCls;
 		const float cmult = powf(g_cfg.classDiffBase > 1.0f ? g_cfg.classDiffBase : 1.0f, (float)diffEff);
-		const float poiseDmg = (parry || immune) ? 0.0f : (blocked ? dmg * cmult * (h.victim.isPlayer ? g_cfg.blockedMult : g_cfg.npcBlockedMult) : dmg * cmult);
+		const bool perilBreak = perilHit && g_cfg.perilGuardBreak && !parry && !immune;	// v0.49.4: Perilous nao se bloqueia: quebra a guarda (poise a zero, stagger grande)
+		const float poiseDmg = (parry || immune) ? 0.0f : perilBreak ? 100000.0f : (blocked ? dmg * cmult * (h.victim.isPlayer ? g_cfg.blockedMult : g_cfg.npcBlockedMult) : dmg * cmult);
 		float lowHp = 1.0f;
 		if(h.victim.hpMax > 0.0f)
 		{
@@ -4010,7 +4035,7 @@ namespace
 						st.lockUntil = now + (DWORD)((h.victim.isPlayer ? g_cfg.lockSecondsPlayer : g_cfg.lockSecondsNpc) * 1000.0f);
 						{
 							const int baseSz = g_cfg.animTier[3];
-							pbSize = (h.attackerIsActor && h.attacker.mass >= g_cfg.giantMass) ? 4 : (heavyHit ? 3 : 2);
+							pbSize = (h.attackerIsActor && h.attacker.mass >= g_cfg.giantMass) ? 4 : ((heavyHit || perilBreak) ? 3 : 2);
 							if(pbSize < baseSz) pbSize = baseSz;
 						}
 						// v0.29.16 (como o Inpa): o alvo fica preso no stagger durante o lock. Golpe leve = medio, golpe forte/bash/gigante = grande (por mais tempo).

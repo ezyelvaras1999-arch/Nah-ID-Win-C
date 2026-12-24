@@ -1,5 +1,7 @@
 # NAH-I-D-WIN (NahIDWin)
 
+> **v0.49.4** - gancho do AddTarget nas 3 tabelas MagicTarget (Actor/Character/Player) com log de diagnostico; Perilous quebra a guarda (poise a zero, stagger grande, `[Perilous] GuardBreak`); poise maximo do jogador 5.0 -> 2.5 e cooldown do stagger leve 1800 -> 1200 ms.
+
 > **v0.49.3** - faiscas na posicao exacta do no da arma/escudo (WEAPON/SHIELD); Deflect tambem bloqueia gritos, doencas e habilidades hostis (`[Magic] DeflectAllTypes`, so se devolvem feiticos/poderes). Inclui a 0.49.2:
 
 > **v0.49.2** - corrigida a linha de log do OnHit (27 campos, 26 valores: falhava em todos os golpes e saltava o stagger); Deflect so pela DLL no caminho do Inpa (efeito recusado, magia devolvida por Cast, custo proporcional); faiscas so da DLL (removido o caminho Papyrus que as punha nos pes); tools/check_printf.py.
