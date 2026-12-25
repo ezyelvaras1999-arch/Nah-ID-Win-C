@@ -9,7 +9,7 @@
 // Nao ha nenhum script em ciclo.
 //
 // Versao unica do projeto: muda SO aqui (e no .ini / LEIA-ME).
-#define NAHIDWIN_VERSION "0.50.0"
+#define NAHIDWIN_VERSION "0.50.1"
 // Como se provoca o stagger (StaggerMode no .ini):
 //   0 = (por omissao) o plugin envia UM evento de mod ("NahIDWin_Stagger") por stagger; um script
 //       Papyrus minimo (NahIDWinBridge) recebe-o e lanca um feitico de stagger do proprio jogo.
@@ -335,6 +335,7 @@ namespace
 		int		regenPostAttackMs;
 		float	regenBlockMult, regenNeutralMult;
 		int		manageResist;
+		int		aiManage;
 		float	kokusenCritMult, kokusenLethalHpFrac;
 		int		perilEnabled, perilChance, perilBossChance, perilWindowMs;
 		float	perilCooldown, perilDmgMult, perilBossDmgMult, perilPoiseMult, perilBossPoiseMult, perilPostureMult, perilBossPostureMult;
@@ -467,6 +468,7 @@ namespace
 	void ApplyHealthGMST();
 	void ApplyResistGMST();
 	void ApplyStaminaGMST();
+	void ApplyCombatAIGMST();
 
 	void OnConfigLoaded();
 	void LoadConfig()
@@ -920,6 +922,7 @@ namespace
 		c.hudFlash		= IniI("TrueHUD", "FlashOnBreak", 1);
 		c.language		= IniI("Menu", "Language", 0);
 		c.manageResist	= IniI("Resist", "ManageResistances", 0);
+		c.aiManage		= IniI("CombatAI", "Manage", 1);
 		c.resMaxRes		= IniF("Resist", "MaxResistance", 85.0f);	// fPlayerMaxResistance (%)
 		c.resMaxArmor	= IniF("Resist", "MaxArmorRating", 80.0f);	// fMaxArmorRating
 		c.resShield		= IniF("Resist", "ShieldBlockBase", 20.0f);	// fShieldBaseFactor
@@ -965,6 +968,7 @@ namespace
 		ApplyHealthGMST();
 		ApplyResistGMST();
 		ApplyStaminaGMST();
+		ApplyCombatAIGMST();
 		OnConfigLoaded();
 	}
 
@@ -1286,7 +1290,12 @@ namespace
 		if(!attacker || !victim || attacker == victim) return;
 		if(!InFront(victim, attacker)) return;
 		const int tier = NpcParryTier(victimId, now);
-		if(!tier) return;
+		if(!tier)
+		{
+			static volatile LONG nb = 0;
+			if(InterlockedIncrement(&nb) <= 8) _MESSAGE("NPC blocked hit %08X <- %08X: no parry (chance not rolled, window passed or on cooldown)", victimId, attacker->formID);
+			return;
+		}
 		NpcParryLatchSet(victimId, attacker->formID, tier == 2, now);
 		float b = 0.0f, a = 0.0f;
 		if(ScaleHitDamage(hit, 0.0f, &b, &a))
@@ -5833,6 +5842,31 @@ namespace
 			g_cfg.manageResist ? "ON" : "game", g_cfg.resMaxRes, g_cfg.resMaxArmor, sVal, wVal, bVal);
 	}
 
+	// v0.50.1: o script do Inpa (zzzSekiro_player_main) fixava estes Game Settings da IA de combate dos NPCs a cada carregamento; sem ele o jogo voltava aos valores
+	// de origem (NPCs a bloquear/bater com escudo/ataque forte de forma diferente). Agora a DLL aplica os mesmos valores, guarda os originais e repoe-os com o mod
+	// desligado ou com [CombatAI] Manage=0.
+	void ApplyCombatAIGMST()
+	{
+		if(!g_dataLoaded) return;
+		static const struct { const char * name; float v; } rows[10] = {
+			{ "fAIPowerAttackNPCChance", 25.0f }, { "fAIPowerAttackCreatureChance", 45.0f },
+			{ "fCombatOffensiveBashChanceMin", 0.0f }, { "fCombatOffensiveBashChanceMax", 0.005f },
+			{ "fCombatBashChanceMin", 0.0f }, { "fCombatBashChanceMax", 0.01f },
+			{ "fCombatAttackChanceBlockingMultMin", 0.35f }, { "fCombatAttackChanceBlockingMultMax", 1.0f },
+			{ "fCombatBlockAttackChanceMin", 0.15f }, { "fCombatBlockChanceMin", 0.6f } };
+		int n = 0;
+		for(int i = 0; i < 10; i++)
+		{
+			if(ModOn() && g_cfg.aiManage) { if(SetGMSTFloat(rows[i].name, rows[i].v)) n++; }
+			else
+			{
+				std::map<std::string, float>::iterator it = g_gmstOrig.find(rows[i].name);
+				if(it != g_gmstOrig.end()) WriteGMSTRaw(rows[i].name, it->second);
+			}
+		}
+		_MESSAGE("combat AI GMST: manage=%s (%d of 10 set)", (ModOn() && g_cfg.aiManage) ? "ON" : "game", n);
+	}
+
 	bool GetGMSTFloat(const char * name, float * out)
 	{
 		__try
@@ -6458,7 +6492,9 @@ namespace
 			Actor * a = ActorFromFormId(ids[i]);
 			if(!a) continue;
 			if(want[i] && !ActorAliveSafe(a)) continue;
-			SetMarkAV(a, want[i] ? 1.0f : 0.0f);
+			const bool okm = SetMarkAV(a, want[i] ? 1.0f : 0.0f);
+			static volatile LONG ml = 0;
+			if(InterlockedIncrement(&ml) <= 10) _MESSAGE("kill mark %s on %08X (%s)", want[i] ? "ON" : "off", ids[i], okm ? "ok" : "write failed");
 		}
 	}
 
@@ -6516,7 +6552,7 @@ namespace
 		_MESSAGE("MOD SWITCH: %s (everything is %s now)", cur ? "ON" : "OFF", cur ? "applied" : "restored and stopped");
 		if(cur)
 		{
-			ApplyHealthGMST(); ApplyResistGMST(); ApplyStaminaGMST();
+			ApplyHealthGMST(); ApplyResistGMST(); ApplyStaminaGMST(); ApplyCombatAIGMST();
 			g_regenResend = 1;
 		}
 		else ModOffCleanup();

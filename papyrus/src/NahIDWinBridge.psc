@@ -49,7 +49,7 @@ float sInitAt = 0.0
 Function LateInit()
 	RegisterInputs()
 	ZeroVanillaCosts()
-	NahIDWinNative.Log("bridge 0.50.0: late init pass " + sInitStage)
+	NahIDWinNative.Log("bridge 0.50.1: late init pass " + sInitStage)
 EndFunction
 
 ; A DLL avisa quando um save e carregado: os registos de animacao perdem-se, entao registamos de novo.
@@ -105,7 +105,7 @@ Function OnNahLoad(string eventName, string strArg, float numArg, Form sender)
 	sInitStage = 2
 	RegisterInputs()
 	RegisterForSingleUpdate(0.5)
-	NahIDWinNative.Log("bridge 0.50.0: eventos de mod e de animacao registados")
+	NahIDWinNative.Log("bridge 0.50.1: eventos de mod e de animacao registados")
 	; o Inpa reaplica os Game Settings dele ao carregar (bloqueio dos NPCs a 0.60); depois disso repomos o valor escolhido no menu
 	Utility.Wait(8.0)
 	ApplyNpcBlock()
@@ -685,17 +685,6 @@ Function FinishScriptExec()
 	executing = false
 EndFunction
 
-Event OnAnimationEvent(ObjectReference akSource, string asEventName)
-	if asEventName == "Hitframe" && executing && execVictim && execExec
-		if !execVictim.IsDead()
-			execVictim.DamageActorValue("health", execVictim.GetBaseActorValue("health") * 0.3)
-			execExec.RestoreActorValue("stamina", execExec.GetBaseActorValue("stamina"))
-		endif
-		UnregisterForAnimationEvent(execExec, "Hitframe")
-		execVictim.SetDontMove(false)
-	endif
-EndEvent
-
 ; v0.29.5 Kokusen: execucao letal com animacao pareada (como o Valhalla): o executor toca um idle de killmove do jogo com a vitima como alvo.
 ; Idle escolhido pela arma e pelas costas. Se este executor/arma nao tem idle (criatura, punhos), toca a animacao de script (30% de dano, que mata
 ; porque a vida que resta cabe neles). Se o idle existe e nao arranca, nao acontece nada: sem morte directa.
@@ -988,6 +977,14 @@ EndFunction
 
 ; Cada golpe do jogador gasta estamina (mesmo sem acertar). O custo depende da arma, do tipo de golpe e da armadura.
 Event OnAnimationEvent(ObjectReference akSource, string asEventName)
+	if asEventName == "Hitframe" && executing && execVictim && execExec
+		if !execVictim.IsDead()
+			execVictim.DamageActorValue("health", execVictim.GetBaseActorValue("health") * 0.3)
+			execExec.RestoreActorValue("stamina", execExec.GetBaseActorValue("stamina"))
+		endif
+		UnregisterForAnimationEvent(execExec, "Hitframe")
+		execVictim.SetDontMove(false)
+	endif
 	if bridgeMin || !modWas
 		return
 	endif

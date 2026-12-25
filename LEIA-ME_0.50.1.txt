@@ -1,0 +1,26 @@
+NAH-I-D-WIN 0.50.1  (zip completo; substitui o 0.50.0)
+
+O QUE FOI ANALISADO (dependencias silenciosas dos zzz/Inpa removidos)
+- Nenhum codigo nosso referenciava formas removidas por FormID.
+- O script do Inpa "player_main" fixava a cada carregamento Game Settings da IA de combate dos NPC
+  (bloqueio, bash, ataque forte). Sem ele o jogo voltou aos valores de origem. ISTO ESTAVA A FALTAR.
+- Perks/feiticos do Inpa dependiam de globais do proprio Inpa e do MCM do Inpa (que nao corre no KHA-OS).
+  O perk "npc_block" que o bridge 0.49.4 dava aos NPC foi removido na 0.50.0; o efeito exacto dele NAO foi decodificado,
+  por isso nao foi inventado nada para o substituir.
+
+CORRECCOES
+1. Bridge Papyrus: havia DOIS "Event OnAnimationEvent" (erro meu da 0.50.0). O de cobrar estamina por golpe ficava ignorado.
+   Agora e um so. Isto explica a estamina dos golpes nao gastar (no log so 2 cobrancas, ambas de bash).
+2. DLL: GMST de IA dos NPC repostos (fAIPowerAttackNPCChance 25, CreatureChance 45, bash 0/0.005 e 0/0.01,
+   AttackChanceBlockingMult 0.35/1.0, BlockAttackChanceMin 0.15, BlockChanceMin 0.6). Originais guardados e repostos com o mod desligado.
+   Desligar: NahIDWin.ini [CombatAI] Manage=0 (nao esta no menu).
+3. Menu KHA-OS: passivas do Kocho tiradas (as chaves do .ini continuam).
+4. Diagnostico limitado: "kill mark ON/off" e "NPC blocked hit ... no parry". Nada de estamina.
+5. Versao 0.50.1.
+
+NAO PROVADO (testar e mandar log)
+- Estamina de sprint/atividades vanilla: a causa nao esta provada. Testar primeiro golpes normais/fortes (devem gastar agora).
+- Frequencia do parry de NPC (30% por guarda, janela 400 ms): o log dira.
+- Killmove com o patch "NahIDWin - Killmove Condition Patch.esp".
+- fBlockPowerAttackMult: ESP tem 0.9, o Inpa usava 1.0; deixado como esta.
+O pacote privado (ESP/assets) nao mudou desde a 0.50.0.

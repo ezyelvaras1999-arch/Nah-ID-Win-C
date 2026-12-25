@@ -441,15 +441,6 @@ namespace KhaosHost
 		list.push_back({ 5, kToggle, Tr("Kocho enabled",             "Kocho ativo",               "Kocho activo"),            "Interruptores", "Kocho",               0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kToggle, Tr("Kocho auto-overdrive",      "Kocho overdrive auto",      "Kocho overdrive auto"),    "Kocho",         "AutoOverdrive",       0, 1, 1, 0, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kFloat,  Tr("Kocho max damage bonus (%)", "Kocho bonus dano max (%)",  "Kocho bono dano max (%)"), "Kocho",         "DamageBonusPercent",  0.0f, 100.0f, 5.0f, 35.0f, "%.0f", nullptr, 0, kActNone });
-		list.push_back({ 5, kToggle, Tr("Sword passive (Riposte Tempo)", "Passiva Espada (Riposte)", "Pasiva Espada (Riposte)"), "Kocho", "PassiveSword", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 5, kToggle, Tr("Dagger passive (Lethal Chain)", "Passiva Punhal (Lethal Chain)", "Pasiva Daga (Lethal Chain)"), "Kocho", "PassiveDagger", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 5, kToggle, Tr("Axe passive (Hemorrhage)", "Passiva Machado (Hemorrhage)", "Pasiva Hacha (Hemorrhage)"), "Kocho", "PassiveAxe", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 5, kToggle, Tr("Mace passive (Armor Sunder)", "Passiva Maca (Armor Sunder)", "Pasiva Maza (Armor Sunder)"), "Kocho", "PassiveMace", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 5, kToggle, Tr("Bow passive (Deadeye)", "Passiva Arco (Deadeye)", "Pasiva Arco (Deadeye)"), "Kocho", "PassiveBow", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 5, kToggle, Tr("Spellsword passive (Arcane Surge)", "Passiva Spellsword (Arcane Surge)", "Pasiva Spellsword (Arcane Surge)"), "Kocho", "PassiveSpellsword", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 5, kToggle, Tr("Unarmed passive (Martial Rhythm)", "Passiva Punhos (Martial Rhythm)", "Pasiva Puños (Martial Rhythm)"), "Kocho", "PassiveUnarmed", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 5, kFloat,  Tr("Overdrive passive boost (x)", "Reforco das passivas na Sobrecarga (x)", "Refuerzo de pasivas en Sobrecarga (x)"), "Kocho", "PassiveAmpOverdrive", 1.0f, 3.0f, 0.05f, 1.5f, "%.2f", nullptr, 0, kActNone });
-		list.push_back({ 5, kFloat,  Tr("Apex (tier 3) passive boost (x)", "Reforco das passivas no nivel 3 (x)", "Refuerzo de pasivas en nivel 3 (x)"), "Kocho", "PassiveAmpApex", 1.0f, 3.0f, 0.05f, 1.25f, "%.2f", nullptr, 0, kActNone });
 		list.push_back({ 5, kToggle, Tr("Unified HUD",               "HUD unificado",             "HUD unificado"),           "Kocho",         "HudEnabled",          0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kAction, Tr("Edit HUD (drag/pad)",       "Editar HUD (rato/pad)",     "Editar HUD (raton/pad)"),  "",              "",                    0, 0, 0, 0, nullptr, nullptr, 0, kActEditHud });
 		list.push_back({ 5, kChoice, Tr("HUD preset",                "Preset do HUD",             "Preset del HUD"),          "Kocho",         "HudPreset",           0, 0, 1, 0, nullptr, ChoicesHudPreset(), 1, kActNone });

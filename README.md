@@ -28,6 +28,12 @@ Designed to run on top of Inpa Sekiro Combat LE (parry, block, execution, diffic
 Config: `Data/SKSE/Plugins/NahIDWin.ini`. Log: `Documents/My Games/Skyrim/SKSE/NahIDWin.log`.
 Optional: TrueHUD LE for the poise bar.
 
+## 0.50.1
+- Fix: duplicate `OnAnimationEvent` in the Papyrus bridge (the 0.50.0 one hid the swing-cost handler: normal/power swings were not charged). Merged into one handler.
+- Restored what the removed Inpa player script silently set on every load: NPC combat AI game settings (block/bash/power-attack chances). Now applied by the DLL (`[CombatAI] Manage=1`), originals saved and restored when the mod is off.
+- Kocho passives no longer take menu space (ini keys kept).
+- Two bounded diagnostic lines: `kill mark` and `NPC blocked hit ... no parry`.
+
 ## Combat model
 
 **Classes.** Every attacker and defender has a class from 1 to 4.
