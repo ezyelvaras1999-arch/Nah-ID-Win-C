@@ -34,3 +34,5 @@ Function RemovePerk(Perk akPerk) native
 
 Function SetNoBleedoutRecovery(bool abAllowed) native
 Function EndDeferredKill() native
+Function SetGhost(bool abIsGhost) native
+Function SetDontMove(bool abDontMove) native

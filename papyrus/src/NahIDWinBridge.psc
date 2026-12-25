@@ -9,6 +9,7 @@ Scriptname NahIDWinBridge extends Quest
   O jogador tambem usa eventos de animacao (um por balanco, golpe forte). Parry, furia e dano de vida sao feitos na DLL.
   Nao ha ciclos nem consultas repetidas. }
 
+ObjectReference aimMarker
 Spell sp1
 Spell sp2
 Spell sp3
@@ -29,7 +30,6 @@ Event OnInit()
 	RegisterForModEvent("NahIDWin_Exhaust", "OnNahExhaust")
 	RegisterForModEvent("NahIDWin_Repair", "OnNahRepair")
 	RegisterForModEvent("NahIDWin_Regen", "OnNahRegen")
-	RegisterForModEvent("NahIDWin_Mark", "OnNahMark")
 	RegisterForModEvent("NahIDWin_Recover", "OnNahRecover")
 	RegisterForModEvent("NahIDWin_Switch", "OnNahSwitch")
 	RegisterForModEvent("NahIDWin_ParryFX", "OnNahParryFX")
@@ -49,7 +49,7 @@ float sInitAt = 0.0
 Function LateInit()
 	RegisterInputs()
 	ZeroVanillaCosts()
-	NahIDWinNative.Log("bridge 0.49.3: late init pass " + sInitStage)
+	NahIDWinNative.Log("bridge 0.50.0: late init pass " + sInitStage)
 EndFunction
 
 ; A DLL avisa quando um save e carregado: os registos de animacao perdem-se, entao registamos de novo.
@@ -68,7 +68,6 @@ Function OnNahLoad(string eventName, string strArg, float numArg, Form sender)
 	RegisterForModEvent("NahIDWin_Exhaust", "OnNahExhaust")
 	RegisterForModEvent("NahIDWin_Repair", "OnNahRepair")
 	RegisterForModEvent("NahIDWin_Regen", "OnNahRegen")
-	RegisterForModEvent("NahIDWin_Mark", "OnNahMark")
 	RegisterForModEvent("NahIDWin_Recover", "OnNahRecover")
 	RegisterForModEvent("NahIDWin_Switch", "OnNahSwitch")
 	RegisterForModEvent("NahIDWin_ParryFX", "OnNahParryFX")
@@ -106,7 +105,7 @@ Function OnNahLoad(string eventName, string strArg, float numArg, Form sender)
 	sInitStage = 2
 	RegisterInputs()
 	RegisterForSingleUpdate(0.5)
-	NahIDWinNative.Log("bridge 0.49.3: eventos de mod e de animacao registados")
+	NahIDWinNative.Log("bridge 0.50.0: eventos de mod e de animacao registados")
 	; o Inpa reaplica os Game Settings dele ao carregar (bloqueio dos NPCs a 0.60); depois disso repomos o valor escolhido no menu
 	Utility.Wait(8.0)
 	ApplyNpcBlock()
@@ -337,22 +336,7 @@ EndEvent
 ; v0.32.0: feiticos e perk dados aos NPCs saem quando o combate do jogador acaba (6 s sem combate). So o jogador os mantem.
 float calmSince = -1.0
 Function CalmCleanup()
-	if givenCount <= 0
-		calmSince = -1.0
-		return
-	endif
-	float t = Utility.GetCurrentRealTime()
-	if Game.GetPlayer().IsInCombat()
-		calmSince = -1.0
-		return
-	endif
-	if calmSince < 0.0
-		calmSince = t
-	elseif t - calmSince >= 6.0
-		int n = StripNpcs()
-		calmSince = -1.0
-		NahIDWinNative.Log("combat ended: spells and perk removed from " + n + " NPCs")
-	endif
+	calmSince = -1.0
 EndFunction
 
 float idleSince = 0.0
@@ -489,7 +473,7 @@ Function DoRestore()
 	pl.GetActorBase().SetEssential(false)
 	pl.SetNoBleedoutRecovery(false)
 	pl.EndDeferredKill()
-	lastStripped = StripNpcs()
+	lastStripped = 0
 	NahIDWinNative.Log("REPAIR: speed, attack speed, stamina regen, GMSTs and controls restored; NPCs cleaned: " + lastStripped)
 EndFunction
 
@@ -519,19 +503,9 @@ Function OwnExecution()
 	if gk && !executing && gk.GetValue() != BaseKillmove()
 		gk.SetValue(BaseKillmove())
 	endif
-	; v0.29.19: modo 5 = Inpa original: o interruptor furtivo segue o menu; nos outros modos fica sempre a 0
-	float sneakWant = 0.0
-	int xm = ExecModeNow()
-	if xm == 5
-		sneakWant = NahIDWinNative.IniGetF("Execution", "SneakMode", 0.0)
-	endif
-	GlobalVariable gs = Game.GetFormFromFile(0x008854C8, "NahIDWin.esp") as GlobalVariable
-	if gs && gs.GetValue() != sneakWant
-		gs.SetValue(sneakWant)
-	endif
 EndFunction
 
-; v0.29.14: valor de repouso do interruptor zzzSekiro_killmove. As animacoes de execucao do VioLens (VL_KillmovesRoot*) so passam as condicoes
+; v0.29.14: valor de repouso do interruptor NahIDWin_killmove. As animacoes de execucao do VioLens (VL_KillmovesRoot*) so passam as condicoes
 ; do motor com esse global entre 1 e 2 E com o efeito poisebreak no alvo; a 0 o jogo nunca as escolhia (era isso que bloqueava a execucao vanilla).
 ; Com 1 o Inpa trata o golpe como "VioLens + dano de morte": o poisebreak imobiliza o alvo e o perk dele da o golpe letal no proximo golpe do jogador.
 ; Modos 1 (vanilla/VioLens) e 3 (ambos): 1. Os outros: 0.
@@ -595,28 +569,132 @@ Function OnNahExecute(string eventName, string strArg, float numArg, Form sender
 	endif
 EndFunction
 
-; Animacao de script do Inpa (feitico "ALL": sem a lista de racas excluidas). O jogo deixa o feitico comecar so com zzzSekiro_killmove = 3,
-; por isso o valor e posto a 3 durante a execucao e volta a 0.
+; v0.50.0: animacao de execucao "de script" feita pelo NOSSO codigo (a mesma logica do antigo script do Inpa, sem feiticos nem scripts dele):
+; o executor toca um idle de killmove do jogo base, no Hitframe o alvo perde 30% da vida maxima e o executor recupera a estamina.
+Actor execVictim
+Actor execExec
+Idle Function PickScriptIdle(int wt)
+	int id = 0
+	int r = Utility.RandomInt(0, 100)
+	if wt == 1 || wt == 2 || wt == 5
+		if r >= 91
+			id = 0x000F465A
+		elseif r >= 83
+			id = 0x000F465B
+		elseif r >= 75
+			id = 0x000F4689
+		elseif r >= 66
+			id = 0x000F469A
+		elseif r >= 58
+			id = 0x000F469B
+		elseif r >= 50
+			id = 0x000F469D
+		elseif r >= 41
+			id = 0x000F4680
+		elseif r >= 33
+			id = 0x000F466D
+		elseif r >= 25
+			id = 0x000F465D
+		else
+			id = 0x000F4673
+		endif
+	elseif wt == 3 || wt == 4
+		if r >= 87
+			id = 0x000F465B
+		elseif r >= 75
+			id = 0x000F468E
+		elseif r >= 62
+			id = 0x000F469A
+		elseif r >= 50
+			id = 0x000F4671
+		elseif r >= 37
+			id = 0x000F469C
+		elseif r >= 25
+			id = 0x000F466C
+		elseif r >= 12
+			id = 0x000F4668
+		else
+			id = 0x000F465D
+		endif
+	elseif wt == 6
+		if r >= 83
+			id = 0x000F468E
+		elseif r >= 66
+			id = 0x000F4691
+		elseif r >= 50
+			id = 0x000F4671
+		elseif r >= 33
+			id = 0x000F4668
+		else
+			id = 0x000F4688
+		endif
+	elseif wt == 0
+		id = 0x000F469C
+	endif
+	if id == 0
+		return None
+	endif
+	return Game.GetFormFromFile(id, "Skyrim.esm") as Idle
+EndFunction
+
 Function DoScriptExec(Actor v, Actor ex)
 	if ExecBusy()
 		return
 	endif
-	if v.IsInKillMove() || ex.IsInKillMove()
+	if v.IsInKillMove() || ex.IsInKillMove() || v.IsDead() || ex.IsDead()
 		return
 	endif
-	GlobalVariable gk = Game.GetFormFromFile(0x0011AADE, "NahIDWin.esp") as GlobalVariable
-	Spell sp = Game.GetFormFromFile(0x007C9FB9, "NahIDWin.esp") as Spell
-	if !gk || !sp
+	int wt = ex.GetEquippedItemType(1)
+	if wt < 0 || wt >= 7
+		return
+	endif
+	Idle ki = PickScriptIdle(wt)
+	if !ki
 		return
 	endif
 	executing = true
 	execSince = Utility.GetCurrentRealTime()
-	gk.SetValue(3.0)
-	sp.Cast(v, ex)
-	Utility.Wait(5.0)
-	gk.SetValue(BaseKillmove())
+	execVictim = v
+	execExec = ex
+	v.SetDontMove(true)
+	ex.SetGhost(true)
+	Debug.SendAnimationEvent(ex, "AttackStop")
+	Debug.SendAnimationEvent(ex, "StaggerStop")
+	RegisterForAnimationEvent(ex, "Hitframe")
+	ex.PlayIdle(ki)
+	Sound mk = Game.GetFormFromFile(0x00008406, "NahIDWin.esp") as Sound
+	if mk
+		mk.Play(Game.GetPlayer())
+	endif
+	Utility.Wait(4.5)
+	if executing
+		FinishScriptExec()
+	endif
+EndFunction
+
+Function FinishScriptExec()
+	if execExec
+		UnregisterForAnimationEvent(execExec, "Hitframe")
+		execExec.SetGhost(false)
+	endif
+	if execVictim
+		execVictim.SetDontMove(false)
+	endif
+	execVictim = None
+	execExec = None
 	executing = false
 EndFunction
+
+Event OnAnimationEvent(ObjectReference akSource, string asEventName)
+	if asEventName == "Hitframe" && executing && execVictim && execExec
+		if !execVictim.IsDead()
+			execVictim.DamageActorValue("health", execVictim.GetBaseActorValue("health") * 0.3)
+			execExec.RestoreActorValue("stamina", execExec.GetBaseActorValue("stamina"))
+		endif
+		UnregisterForAnimationEvent(execExec, "Hitframe")
+		execVictim.SetDontMove(false)
+	endif
+EndEvent
 
 ; v0.29.5 Kokusen: execucao letal com animacao pareada (como o Valhalla): o executor toca um idle de killmove do jogo com a vitima como alvo.
 ; Idle escolhido pela arma e pelas costas. Se este executor/arma nao tem idle (criatura, punhos), toca a animacao de script (30% de dano, que mata
@@ -687,6 +765,18 @@ Function OnNahReflect(string eventName, string strArg, float numArg, Form sender
 	endif
 	Spell sp = Game.GetForm(strArg as int) as Spell
 	if sp
+		; numArg = altura do peito do conjurador (DLL, no Spine2). Marcador unico, criado uma vez e movido: o feitico aponta ao corpo, nao aos pes.
+		if numArg > 20.0
+			if !aimMarker
+				aimMarker = Game.GetPlayer().PlaceAtMe(Game.GetForm(0x3B), 1, true, false)
+			endif
+			if aimMarker
+				aimMarker.MoveTo(c, 0.0, 0.0, numArg, false)
+				Utility.Wait(0.05)
+				sp.Cast(Game.GetPlayer(), aimMarker)
+				return
+			endif
+		endif
 		sp.Cast(Game.GetPlayer(), c)
 	endif
 EndFunction
@@ -1027,7 +1117,10 @@ Function OnNahRecover(string eventName, string strArg, float numArg, Form sender
 	endif
 	NahIDWinNative.OwnAnim(800)
 	a.SetAnimationVariableBool("IsBleedingOut", false)
+	a.SetAnimationVariableBool("isBlocking", false)
 	Debug.SendAnimationEvent(a, "BleedoutStop")
+	Debug.SendAnimationEvent(a, "blockStop")
+	Debug.SendAnimationEvent(a, "AttackStop")
 EndFunction
 
 ; v0.30.0: o estado ligado/desligado mudou (a DLL ja parou tudo do seu lado): aplica ou repoe o que e do Papyrus, na hora.
@@ -1035,16 +1128,6 @@ Function OnNahSwitch(string eventName, string strArg, float numArg, Form sender)
 	CheckModSwitch()
 EndFunction
 
-Function OnNahMark(string eventName, string strArg, float numArg, Form sender)
-	Actor a = sender as Actor
-	if !a || a.IsDead() || a == Game.GetPlayer() || a.IsInKillMove()
-		return
-	endif
-	Spell pb = Game.GetFormFromFile(0x0075FAAD, "NahIDWin.esp") as Spell
-	if pb
-		pb.Cast(Game.GetPlayer(), a)
-	endif
-EndFunction
 
 Function OnNahStagger(string eventName, string strArg, float numArg, Form sender)
 	WakeLoop()
@@ -1202,36 +1285,41 @@ Function DoBleedOut(Actor victim, int packed, Actor aggressor)
 		Game.DisablePlayerControls(true, true, false, false, false, false, false, false, 0)
 	endif
 	NahIDWinNative.Log("bleedout start " + secs)
-	; NPC com o Inpa fundido: postura quebrada = o "poisebreak" do Inpa (stagger grande, som e janela de execucao com animacao do jogo base).
-	; Sem o Inpa (ou no jogador) fica a animacao de ajoelhado de sempre.
-	Spell pb = None
+	; v0.50.0: NPC e jogador seguem o mesmo caminho (sem feiticos do Inpa): para o ataque/bloqueio/recuo e poe em BLEEDOUT.
+	; A marca de execucao e posta pela DLL (valor de ator Variable09), nao por feitico.
 	if !isPlayer
-		pb = Game.GetFormFromFile(0x0075FAAD, "NahIDWin.esp") as Spell
-	endif
-	if pb
-		NahIDWinNative.OwnAnim(700)
-		DoInpaPostureBreak(victim, aggressor, pb)
-	else
-		; Repete o pedido de BleedoutStart ate o grafo de animacao o aceitar (a DLL diz se aceitou).
-		int vid = victim.GetFormID()
-		int tries = 0
-		bool ok = false
-		while tries < 6 && !ok
-			NahIDWinNative.OwnAnim(600)
-			; v0.29.17 (como o Valhalla Combat): a variavel do grafo liga ANTES do evento
-			victim.SetAnimationVariableBool("IsBleedingOut", true)
-			Debug.SendAnimationEvent(victim, "BleedoutStart")
-			Utility.Wait(0.25)
-			ok = NahIDWinNative.BleedAccepted(vid)
-			tries += 1
-		endwhile
-		NahIDWinNative.Log("bleedout animation accepted=" + ok + " after " + tries + " tries")
-		if !ok
-			victim.PushActorAway(victim, 0.0)
+		NahIDWinNative.OwnAnim(1500)
+		Debug.SendAnimationEvent(victim, "AttackStop")
+		Debug.SendAnimationEvent(victim, "blockStop")
+		Debug.SendAnimationEvent(victim, "recoilStop")
+		Debug.SendAnimationEvent(victim, "staggerStop")
+		victim.SetAnimationVariableBool("isBlocking", false)
+		if aggressor == Game.GetPlayer()
+			Sound pmk = Game.GetFormFromFile(0x00006E76, "NahIDWin.esp") as Sound
+			if pmk
+				pmk.Play(aggressor)
+			endif
 		endif
 	endif
+	; Repete o pedido de BleedoutStart ate o grafo de animacao o aceitar (a DLL diz se aceitou).
+	int vid = victim.GetFormID()
+	int tries = 0
+	bool ok = false
+	while tries < 6 && !ok
+		NahIDWinNative.OwnAnim(600)
+		; v0.29.17 (como o Valhalla Combat): a variavel do grafo liga ANTES do evento
+		victim.SetAnimationVariableBool("IsBleedingOut", true)
+		Debug.SendAnimationEvent(victim, "BleedoutStart")
+		Utility.Wait(0.25)
+		ok = NahIDWinNative.BleedAccepted(vid)
+		tries += 1
+	endwhile
+	NahIDWinNative.Log("bleedout animation accepted=" + ok + " after " + tries + " tries")
+	if !ok
+		victim.PushActorAway(victim, 0.0)
+	endif
 	Utility.Wait(secs)
-	if !victim.IsDead() && (!pb || !victim.IsInKillMove())
+	if !victim.IsDead() && !victim.IsInKillMove()
 		NahIDWinNative.OwnAnim(1500)
 		victim.SetAnimationVariableBool("IsBleedingOut", false)
 		Debug.SendAnimationEvent(victim, "BleedoutStop")
@@ -1261,98 +1349,4 @@ Spell Function GetSpellForTier(int tier)
 	return sp3
 EndFunction
 
-; Igual ao que o Inpa faz quando o poise do inimigo quebra, mas disparado pela NOSSA postura e sem mexer na estamina do alvo.
-Function DoInpaPostureBreak(Actor victim, Actor aggressor, Spell pb)
-	OwnExecution()	; o poisebreak le o interruptor no instante em que comeca: tem de estar no valor do modo
-	; v0.29.14: mesmo caminho do deathblow_kill do Inpa (zzzSekiro_npc_main): para o ataque/bloqueio/recuo do alvo e poe-no em BLEEDOUT (ajoelhado, indefeso);
-	; e nesse estado que o motor deixa tocar a execucao vanilla/VioLens no golpe seguinte. So se o grafo recusar o bleedout e que se usa o stagger grande.
-	NahIDWinNative.OwnAnim(1500)
-	Debug.SendAnimationEvent(victim, "AttackStop")
-	Debug.SendAnimationEvent(victim, "blockStop")
-	Debug.SendAnimationEvent(victim, "recoilStop")
-	Debug.SendAnimationEvent(victim, "staggerStop")
-	if !victim.IsDead() && !victim.IsInKillMove()
-		; v0.29.17 (Valhalla Combat): variavel IsBleedingOut ligada antes do BleedoutStart; sem ela o grafo aceita o evento mas o NPC continua a bloquear/atacar
-		victim.SetAnimationVariableBool("IsBleedingOut", true)
-		Debug.SendAnimationEvent(victim, "BleedoutStart")
-	endif
-	Utility.Wait(0.1)
-	bool ok = NahIDWinNative.BleedAccepted(victim.GetFormID())
-	if !ok && !victim.IsDead() && !victim.IsInKillMove()
-		victim.SetAnimationVariableBool("bNoStagger", false)
-		victim.SetAnimationVariableFloat("StaggerMagnitude", 10.0)
-		Debug.SendAnimationEvent(victim, "StaggerStart")
-	endif
-	Actor caster = aggressor
-	if !caster
-		caster = Game.GetPlayer()
-	endif
-	if caster == Game.GetPlayer()
-		Sound mk = Game.GetFormFromFile(0x00006E76, "NahIDWin.esp") as Sound
-		if mk
-			mk.Play(caster)
-		endif
-	endif
-	pb.Cast(caster, victim)
-	victim.SetAnimationVariableBool("isBlocking", false)
-	NahIDWinNative.Log("posture break -> Inpa poisebreak cast on " + victim + " (bleedout accepted=" + ok + ")")
-EndFunction
 
-; v0.31.0: lista de NPCs a quem o mod deu feiticos e perk (fica no save). Ao desligar, reparar ou desinstalar, tudo isto sai de todos eles.
-Actor[] givenNpcs
-int givenPos = 0
-int givenCount = 0
-
-Function NoteGiven(Actor a)
-	if !givenNpcs
-		givenNpcs = new Actor[128]
-		givenPos = 0
-	endif
-	int i = 0
-	while i < 128
-		if givenNpcs[i] == a
-			return
-		endif
-		i += 1
-	endwhile
-	givenNpcs[givenPos] = a
-	givenCount += 1
-	givenPos += 1
-	if givenPos >= 128
-		givenPos = 0
-	endif
-EndFunction
-
-; Devolve quantos NPCs ficaram limpos.
-int Function StripNpcs()
-	if !givenNpcs
-		return 0
-	endif
-	Spell s1 = Game.GetFormFromFile(0x00908EDF, "NahIDWin.esp") as Spell
-	Spell s2 = Game.GetFormFromFile(0x000048BF, "NahIDWin.esp") as Spell
-	Perk pk = Game.GetFormFromFile(0x00E92761, "NahIDWin.esp") as Perk
-	int n = 0
-	int i = 0
-	while i < 128
-		Actor a = givenNpcs[i]
-		if a
-			if s1
-				a.DispelSpell(s1)
-				a.RemoveSpell(s1)
-			endif
-			if s2
-				a.DispelSpell(s2)
-				a.RemoveSpell(s2)
-			endif
-			if pk
-				a.RemovePerk(pk)
-			endif
-			givenNpcs[i] = None
-			n += 1
-		endif
-		i += 1
-	endwhile
-	givenPos = 0
-	givenCount = 0
-	return n
-EndFunction

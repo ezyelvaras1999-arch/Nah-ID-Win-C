@@ -1,5 +1,7 @@
 # NAH-I-D-WIN (NahIDWin)
 
+> **v0.50.0** - sem Inpa: ESP novo (sem scripts/feiticos zzz), marca de execucao feita pela DLL (Variable09), patch do killmove novo, Parry for All (sons e faiscas), parry e bloqueio reactivo dos NPC pela DLL, passivas do Kocho por arma, Deflect por segundo, janela de bash ajustavel, correcoes de NPC preso. Ver `LEIA-ME_0.50.0.txt`.
+
 > **v0.49.4** - gancho do AddTarget nas 3 tabelas MagicTarget (Actor/Character/Player) com log de diagnostico; Perilous quebra a guarda (poise a zero, stagger grande, `[Perilous] GuardBreak`); poise maximo do jogador 5.0 -> 2.5 e cooldown do stagger leve 1800 -> 1200 ms.
 
 > **v0.49.3** - faiscas na posicao exacta do no da arma/escudo (WEAPON/SHIELD); Deflect tambem bloqueia gritos, doencas e habilidades hostis (`[Magic] DeflectAllTypes`, so se devolvem feiticos/poderes). Inclui a 0.49.2:

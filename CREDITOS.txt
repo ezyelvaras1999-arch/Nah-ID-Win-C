@@ -1,0 +1,7 @@
+NahIDWin - creditos e licencas (0.50.0)
+
+- Codigo do NahIDWin: ver nahidwin/LICENSE. Para incluir ideias do Parry for All e do Combat Flow (ambos GPL-3) o repositorio tem de ser compativel com GPL-3.
+- Parry for All (autores no Nexus, mod 167873): janelas de parry para NPC, sons ParryAll/*.wav, nifs ParryFX/*.nif. Backport LE feito pelo utilizador.
+- Combat Flow: conceito das passivas por arma do Kocho (reimplementadas de raiz).
+- textures/valhallacombat/RingsFlare.dds vem do pacote do Parry for All (nome de outro mod): permissao de redistribuicao NAO verificada.
+- Inpa Sekiro Combat: removido do ESP; ficam apenas os sons PerilousAttack/PoiseBreak/Deathblow e a mesh kanji_peril.nif (permissao a confirmar).

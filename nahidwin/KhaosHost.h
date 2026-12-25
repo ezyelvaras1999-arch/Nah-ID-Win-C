@@ -375,7 +375,13 @@ namespace KhaosHost
 		list.push_back({ 1, kInt,    Tr("Perfect parry window",      "Janela parry perfeito",     "Ventana parry perfecto"),  "Parry",         "PerfectWindowMs",                50, 400, 25, 150, "%d ms", nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Attacker stagger lv.1",     "Stagger niv.1 atacante",    "Stagger niv.1 atacante"),  "Parry",         "AttackerStagger",                0, 1, 1, 0, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Bash counter (parry by bash)","Contra-golpe por bash",   "Contragolpe por bash"),    "Parry",         "BashCounter",                    0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
-		list.push_back({ 1, kInt,    Tr("Bash counter window",       "Janela do contra-golpe",    "Ventana del contragolpe"), "Parry",         "BashCounterWindowMs",            100, 600, 25, 250, "%d ms", nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("Bash counter window",       "Janela do contra-golpe",    "Ventana del contragolpe"), "Parry",         "BashCounterWindowMs",            100, 800, 25, 350, "%d ms", nullptr, 0, kActNone });
+		list.push_back({ 1, kToggle, Tr("NPC parry",                 "Parry dos NPC",             "Parry de los NPC"),        "NpcParry",      "Enabled",                        0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("NPC parry chance (%)",      "Chance de parry do NPC (%)", "Prob. parry NPC (%)"), "NpcParry",    "ChancePercent",                  0, 100, 5, 30, "%d", nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("NPC perfect parry window",  "Janela parry perfeito NPC", "Ventana parry perfecto NPC"), "NpcParry",   "PerfectWindowMs",                50, 300, 25, 100, "%d ms", nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("NPC parry window",          "Janela de parry do NPC",    "Ventana de parry del NPC"), "NpcParry",     "NormalWindowMs",                 200, 800, 50, 400, "%d ms", nullptr, 0, kActNone });
+		list.push_back({ 1, kToggle, Tr("NPC reactive block",        "Bloqueio reactivo NPC",     "Bloqueo reactivo NPC"),    "NpcParry",      "ReactiveBlock",                  0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 1, kInt,    Tr("NPC reactive block chance (%)", "Chance bloqueio reactivo (%)", "Prob. bloqueo reactivo (%)"),  "NpcParry",      "ReactiveChancePercent",          0, 100, 5, 35, "%d", nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Continuous deflect (magic)","Deflect continuo (magia)",  "Deflect continuo (magia)"),"Interruptores", "Deflect",                        0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Recast deflected spell",    "Relancar magia (recast)",   "Relanzar magia (recast)"), "Magic",         "DeflectRecast",                  0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Deflect shouts/diseases/abilities","Deflect gritos/doencas/habilidades","Deflect gritos/enfermedades/habilidades"), "Magic",         "DeflectAllTypes",                  0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
@@ -435,6 +441,15 @@ namespace KhaosHost
 		list.push_back({ 5, kToggle, Tr("Kocho enabled",             "Kocho ativo",               "Kocho activo"),            "Interruptores", "Kocho",               0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kToggle, Tr("Kocho auto-overdrive",      "Kocho overdrive auto",      "Kocho overdrive auto"),    "Kocho",         "AutoOverdrive",       0, 1, 1, 0, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kFloat,  Tr("Kocho max damage bonus (%)", "Kocho bonus dano max (%)",  "Kocho bono dano max (%)"), "Kocho",         "DamageBonusPercent",  0.0f, 100.0f, 5.0f, 35.0f, "%.0f", nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Sword passive (Riposte Tempo)", "Passiva Espada (Riposte)", "Pasiva Espada (Riposte)"), "Kocho", "PassiveSword", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Dagger passive (Lethal Chain)", "Passiva Punhal (Lethal Chain)", "Pasiva Daga (Lethal Chain)"), "Kocho", "PassiveDagger", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Axe passive (Hemorrhage)", "Passiva Machado (Hemorrhage)", "Pasiva Hacha (Hemorrhage)"), "Kocho", "PassiveAxe", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Mace passive (Armor Sunder)", "Passiva Maca (Armor Sunder)", "Pasiva Maza (Armor Sunder)"), "Kocho", "PassiveMace", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Bow passive (Deadeye)", "Passiva Arco (Deadeye)", "Pasiva Arco (Deadeye)"), "Kocho", "PassiveBow", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Spellsword passive (Arcane Surge)", "Passiva Spellsword (Arcane Surge)", "Pasiva Spellsword (Arcane Surge)"), "Kocho", "PassiveSpellsword", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 5, kToggle, Tr("Unarmed passive (Martial Rhythm)", "Passiva Punhos (Martial Rhythm)", "Pasiva Puños (Martial Rhythm)"), "Kocho", "PassiveUnarmed", 0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
+		list.push_back({ 5, kFloat,  Tr("Overdrive passive boost (x)", "Reforco das passivas na Sobrecarga (x)", "Refuerzo de pasivas en Sobrecarga (x)"), "Kocho", "PassiveAmpOverdrive", 1.0f, 3.0f, 0.05f, 1.5f, "%.2f", nullptr, 0, kActNone });
+		list.push_back({ 5, kFloat,  Tr("Apex (tier 3) passive boost (x)", "Reforco das passivas no nivel 3 (x)", "Refuerzo de pasivas en nivel 3 (x)"), "Kocho", "PassiveAmpApex", 1.0f, 3.0f, 0.05f, 1.25f, "%.2f", nullptr, 0, kActNone });
 		list.push_back({ 5, kToggle, Tr("Unified HUD",               "HUD unificado",             "HUD unificado"),           "Kocho",         "HudEnabled",          0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 5, kAction, Tr("Edit HUD (drag/pad)",       "Editar HUD (rato/pad)",     "Editar HUD (raton/pad)"),  "",              "",                    0, 0, 0, 0, nullptr, nullptr, 0, kActEditHud });
 		list.push_back({ 5, kChoice, Tr("HUD preset",                "Preset do HUD",             "Preset del HUD"),          "Kocho",         "HudPreset",           0, 0, 1, 0, nullptr, ChoicesHudPreset(), 1, kActNone });
@@ -1435,6 +1450,7 @@ namespace KhaosHost
 			case 4: return "SUNDER";
 			case 5: return "DEADEYE";
 			case 6: return "ARCANE SURGE";
+			case 7: return "MARTIAL RHYTHM";
 			default: return "";
 		}
 	}

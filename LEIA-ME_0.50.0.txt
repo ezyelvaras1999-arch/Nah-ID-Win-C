@@ -1,0 +1,65 @@
+NahIDWin 0.50.0 - o que mudou (repositorio completo + pacote privado novo)
+
+NAO FOI COMPILADO AQUI (sem MSVC nem compilador Papyrus): o GitHub Actions compila a DLL e os .pex.
+Verificacoes feitas: chaves/parenteses equilibrados, tools/check_printf.py OK, ordem de declaracoes e identificadores conferidos por pesquisa,
+ESP novo relido e validado (sem referencias partidas, sem scripts nem nomes zzz).
+
+COMO INSTALAR (ordem)
+ 1) Faz copia dos teus saves.
+ 2) Poe este repositorio no GitHub e corre o build "KHA_OS" (DLL + .pex + NahIDWin.ini). Instala esse pacote no MO2.
+ 3) Instala por cima a pasta PACOTE_PRIVADO/NahIDWin_C_0.50.0 (ESP novo, patch do killmove, SEQ, assets). APAGA do MO2 os scripts zzz*.pex,
+    a pasta meshes/inpa_sekiro antiga, sound/fx/inpa_sekiro antiga e o NahIDWin.esp antigo (o novo substitui-o).
+ 4) DESLIGA o "Inpa Sekiro Combat - Killmove Condition Patch.esp". Activa "NahIDWin - Killmove Condition Patch.esp" (depois do VioLens SE.esp e do NahIDWin.esp).
+ 5) Usa o NahIDWin.ini deste zip. O teu ini antigo sobrepoe os valores novos (ex.: BashCounterWindowMs=250 continua 250).
+
+1) ESP NOVO, SEM INPA (tools/build_slim_esp.py)
+ - Foram removidos os 35 scripts zzz, os ~44 efeitos/feiticos do Inpa, perks, mensagens, quest do Inpa e o resto que o codigo nao usa. 538 -> 299 registos.
+ - Ficaram: todas as sobreposicoes (GMST, IDLE, CSTY, IPCT, IPDS), os nossos registos (stagger, Rage, ponte) e o que o codigo usa (sons, faiscas, globais
+   killmove e recoil_dontdothat). Os FormIDs nao mudaram, por isso o codigo nao precisou de mudar. Nomes zzz foram renomeados para NahIDWin_*.
+ - O ESP antigo esta em PACOTE_PRIVADO/reserva (.bak). Se algo correr mal, renomeia para .esp e volta ao pacote anterior.
+ - Saves antigos: o motor larga sozinho os feiticos/efeitos que ja nao existem. Mesmo assim, se puderes, testa num save recente e depois grava um save novo.
+ - O menu MCM antigo (build MCM) depende dos globais e feiticos do Inpa: com este ESP novo so o menu KHA-OS funciona. Para o build MCM usa o ESP de reserva.
+
+2) MARCA DE EXECUCAO FEITA PELA DLL (sem feiticos)
+ - A DLL liga Variable09 (indice 76) no NPC enquanto esta em bleedout / postura quebrada (e poise preso se [PoiseHold] MarkExecution=1) e desliga no fim.
+ - O patch do killmove agora testa GetActorValue(76) >= 1 no alvo em vez de HasMagicEffect do Inpa. (tools/build_killmove_patch.py)
+ - Papyrus: DoScriptExec e bleedout sao nossos (sem feiticos do Inpa); removidos DoInpaPostureBreak, StripNpcs, OnNahMark.
+ - Se outro mod usar Variable09 no mesmo NPC, ha conflito (nao encontrei nenhum).
+
+3) NPC: VIGIA DE RECUPERACAO E GUARDA PRESA
+ - O vigia tenta levantar o NPC ate 3 vezes (de 2,5 em 2,5 s) em vez de 1.
+ - Depois de uma quebra de guarda do NPC, a estamina dele volta a 30 por cento (acabou o ciclo de guarda partida).
+ - Nao acrescentei o diagnostico de "NPC sem atacar >10 s": a causa conhecida foi corrigida; se voltar a acontecer manda o log.
+
+4) PARRY E BLOQUEIO REACTIVO DOS NPC (feitos pela DLL, [NpcParry] no ini e aba Parry do menu)
+ - Parry: o NPC so apara um golpe que chegue logo depois de levantar a guarda (perfeito ate 100 ms, normal ate 400 ms). A chance sai UMA vez por
+   guarda levantada (ChancePercent=30) e ha intervalo de 3 s depois de cada parry. Assim nao apara sempre.
+ - Quando apara: dano zerado antes de o motor o aplicar, faiscas e som no NPC, o atacante perde estamina; se for o jogador, no parry perfeito recua
+   (evento vanilla staggerStart); se for outro NPC leva postura/stagger como no parry do jogador. O Kocho do jogador desce (-8 / -14).
+ - Bloqueio reactivo: depois de levar um golpe sem guarda o NPC pode levantar a guarda por 900 ms (35 por cento, intervalo 2,5 s, atacante a frente).
+   A DLL manda blockStart E blockStop (nunca fica preso). So em golpes de arma, nao em magia.
+ - Limites: a chance nao depende da pericia de Bloqueio (nao verifiquei o indice do valor de ator, nao o inventei); o som do NPC usa o par generico
+   (nao muda por tipo de arma); sem camara lenta; so golpes corpo a corpo.
+
+5) PARRY FOR ALL (assets, backport LE feito por ti)
+ - Sons de parry normal/escudo/perfeito agora usam os wav do Parry for All; faiscas: ParryFX\sparks.nif (normal/bloqueio) e sparksflarerings.nif (perfeito).
+ - Variantes por arma (punhal, maca, punhos) apontam para os mesmos wav (os ids do codigo mantem-se).
+ - Aviso: o codigo do Parry for All e GPL-3, mas nao verifiquei a permissao de redistribuir os assets (texturas com nome de outros mods:
+   valhallacombat/RingsFlare.dds). Ve CREDITOS.txt antes de publicar o pacote privado.
+
+6) DEFLECT / BASH / KOCHO (resumo do que ja estava feito nesta versao)
+ - Deflect: custo por segundo (fatias de 250 ms, metade do dano por segundo), reflexo apontado ao centro do corpo.
+ - Janela do contra-golpe por bash 350 ms (max 800), ajustavel no menu.
+ - Passivas do Kocho (Combat Flow), uma por arma, com interruptor no menu: espada, punhal, machado, maca, arco, spellsword, punhos.
+   Amplificadas no Overdrive (x1.5) e no nivel 3 (x1.25), teto de dano total x2.10. Machado/guerra e martelo contam como "machado".
+   Sangramento do machado tira vida por RestoreAV (sem credito de morte). Maca: +4,8 por cento de dano recebido por acumulo (nao mexe na armadura).
+
+TESTES QUE PRECISO DE TI (manda o log)
+ a) Matar/executar um NPC em bleedout: o killmove do VioLens dispara? (se nao: log + NahIDWin_killmove global).
+ b) Lutar contra NPC com escudo/espada: ve "NPC PARRY" no log; ele apara de vez em quando, nao sempre?
+ c) NPC a defender: levanta e baixa a guarda sozinho? Algum fica preso a bloquear?
+ d) Parry/deflect/sons: ouves os wav novos e ves as faiscas novas?
+ e) Carrega um save antigo: algum erro de script ou feitico fantasma no log do Papyrus?
+
+Ficheiros alterados: nahidwin/NahIDWin.cpp, nahidwin/KhaosHost.h, nahidwin/ParryCore.h, papyrus/src/NahIDWinBridge.psc, papyrus/stubs/Actor.psc,
+dist/Data/SKSE/Plugins/NahIDWin.ini, README.md, tools/build_slim_esp.py, tools/build_killmove_patch.py, CREDITOS.txt, PACOTE_PRIVADO/*

@@ -178,17 +178,17 @@ namespace ParryCore
 		// Som proprio de parry (sempre distinto do bloqueio normal)
 		if(isParry || isPerfect)
 		{
-			if(leftType == 10) return 0xE7415D;						// zzzSekiro_shd_parry_success_sfx
-			if(rightWeaponType == 0) return 0xFE5A85;					// zzzSekiro_fist_parry_success_sfx
-			if(rightWeaponType == 2) return 0xFBD282;					// zzzSekiro_dag_parry_sfx
-			if(rightWeaponType == 4 || rightWeaponType == 6) return 0xF43A78;	// zzzSekiro_blunt_parry_success_sfx
-			return 0x0012D0;											// zzzSekiro_parry_success_sfx
+			if(leftType == 10) return 0xE7415D;						// NahIDWin_shd_parry_success_sfx
+			if(rightWeaponType == 0) return 0xFE5A85;					// NahIDWin_fist_parry_success_sfx
+			if(rightWeaponType == 2) return 0xFBD282;					// NahIDWin_dag_parry_sfx
+			if(rightWeaponType == 4 || rightWeaponType == 6) return 0xF43A78;	// NahIDWin_blunt_parry_success_sfx
+			return 0x0012D0;											// NahIDWin_parry_success_sfx
 		}
 		// Som distinto de bloqueio normal
-		if(leftType == 10) return 0xE7415E;							// zzzSekiro_shd_parry_sfx
-		if(rightWeaponType == 0) return 0xFE5A87;						// zzzSekiro_fist_parry_sfx
-		if(rightWeaponType == 2) return 0xFBD282;						// zzzSekiro_dag_parry_sfx
-		if(rightWeaponType == 4 || rightWeaponType == 6) return 0xF43A76;	// zzzSekiro_blunt_parry_sfx
-		return 0x001D9D;												// zzzSekiro_parry_sfx
+		if(leftType == 10) return 0xE7415E;							// NahIDWin_shd_parry_sfx
+		if(rightWeaponType == 0) return 0xFE5A87;						// NahIDWin_fist_parry_sfx
+		if(rightWeaponType == 2) return 0xFBD282;						// NahIDWin_dag_parry_sfx
+		if(rightWeaponType == 4 || rightWeaponType == 6) return 0xF43A76;	// NahIDWin_blunt_parry_sfx
+		return 0x001D9D;												// NahIDWin_parry_sfx
 	}
 }
