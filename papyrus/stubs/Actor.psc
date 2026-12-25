@@ -36,3 +36,4 @@ Function SetNoBleedoutRecovery(bool abAllowed) native
 Function EndDeferredKill() native
 Function SetGhost(bool abIsGhost) native
 Function SetDontMove(bool abDontMove) native
+bool Function PlayIdle(Idle akIdle) native
