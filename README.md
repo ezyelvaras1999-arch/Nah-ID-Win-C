@@ -28,6 +28,14 @@ Designed to run on top of Inpa Sekiro Combat LE (parry, block, execution, diffic
 Config: `Data/SKSE/Plugins/NahIDWin.ini`. Log: `Documents/My Games/Skyrim/SKSE/NahIDWin.log`.
 Optional: TrueHUD LE for the poise bar.
 
+## 0.50.2
+- Effect styles (menu, Parry tab, applies at once; `[Effects] Style`): 0 = Inpa Sekiro (every original sound and spark, played by the DLL at the moments the original mod played them: parry/block by weapon class, poise break, deathblow, mikiri on a parried Perilous, combat alert, resurrection), 1 = New (Parry for All), 2 = Action (reserved, uses New).
+- NahIDWin.esp now carries a second, untouched copy of the Inpa sounds/explosions with new FormIDs (0x7F00xx / 0x7F01xx) and no scripts (`tools/build_slim_esp.py`). The private package carries the Inpa assets.
+- Perilous: only power attacks (`attackPowerStart`), one roll per attack (the second roll in the poll loop is gone), one Perilous active at a time, symbol/glow spells last 2 s (were 30 s).
+- Parry sync: the parry window starts when the game accepts `blockStart` (not at the button); no 120 ms grace; any interruption (stagger, recoil, knockdown, ragdoll, get-up, bleedout) closes the accepted-block state and the window; if the game refuses `blockStart` while the button is held (attack still running) the DLL re-sends it every ~45 ms (max 10) and after `attackStop`/`bashStop`.
+- Dagger perfect parry now uses the perfect sound set. New style: a normal block keeps the game's own sound.
+- Log: `SYNC: ...`, `inpa sound ...`, `KOCHO passive fired: ...`, `effects style`.
+
 ## 0.50.1
 - Fix: duplicate `OnAnimationEvent` in the Papyrus bridge (the 0.50.0 one hid the swing-cost handler: normal/power swings were not charged). Merged into one handler.
 - Restored what the removed Inpa player script silently set on every load: NPC combat AI game settings (block/bash/power-attack chances). Now applied by the DLL (`[CombatAI] Manage=1`), originals saved and restored when the mod is off.

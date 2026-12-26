@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NahIDWin 0.50.0 - gera o NahIDWin.esp LIMPO (sem os scripts/feiticos zzz do Inpa) a partir do ESP fundido antigo.
+"""NahIDWin 0.50.2 - gera o NahIDWin.esp LIMPO (sem os scripts/feiticos zzz do Inpa) a partir do ESP fundido antigo.
 
 USO (privado):  python3 tools/build_slim_esp.py <NahIDWin_antigo.esp> <NahIDWin_novo.esp> [lista_assets.txt]
 
@@ -8,6 +8,8 @@ USO (privado):  python3 tools/build_slim_esp.py <NahIDWin_antigo.esp> <NahIDWin_
   * apaga todo o VMAD que aponte para scripts zzz; renomeia os EDID zzz*/MOD* para NahIDWin_*;
   * os FormIDs NAO mudam (a DLL e o Papyrus usam-nos), por isso nada do codigo precisa de mudar;
   * sons de parry passam a usar os wav do Parry for All; as faiscas usam os nifs do Parry for All.
+  * 0.50.2: o CONJUNTO INPA (sons e faiscas originais, sem scripts) fica como copias com FormIDs novos (0x7F00xx / 0x7F01xx), para o estilo
+    'Inpa Sekiro' do menu; os feiticos do simbolo Perilous passam a durar 2 s (antes 30 s: o simbolo ficava preso).
 """
 import struct, sys, zlib, re
 
@@ -69,6 +71,33 @@ def edid(r):
     return ''
 
 tes4, groups = parse()
+allrecs = [r for g in groups for r in g[2]]
+
+# ---- 0.50.2: conjunto Inpa (copias INTACTAS, antes de qualquer alteracao) com FormIDs novos. A DLL usa estes IDs (tabela INPA_* em NahIDWin.cpp).
+INPA_CLONE = {
+ # SNDR (som por evento do Inpa)
+ 0x12D0: 0x7F0001, 0x1D9D: 0x7F0002, 0x6E75: 0x7F0003, 0x7EA1: 0x7F0004, 0x3BC252: 0x7F0005, 0x56A773: 0x7F0006, 0x8947D1: 0x7F0007,
+ 0xE7415D: 0x7F0008, 0xE7415E: 0x7F0009, 0xF43A76: 0x7F000A, 0xF43A78: 0x7F000B, 0xFBD282: 0x7F000C, 0xFE5A85: 0x7F000D, 0xFE5A87: 0x7F000E,
+ # EXPL (faiscas do Inpa)
+ 0xF39875: 0x7F0101, 0x579A83: 0x7F0102, 0x579A85: 0x7F0103, 0x579A81: 0x7F0104, 0xEABC64: 0x7F0105,
+ 0xF25473: 0x7F0106, 0x579A84: 0x7F0107, 0x579A86: 0x7F0108, 0x579A82: 0x7F0109,
+}
+_used = {r.fid & 0xFFFFFF for r in allrecs if r.fid >> 24 == OWN}
+assert not (set(INPA_CLONE.values()) & _used), 'FormID novo ja existe'
+_cl = 0
+for g in groups:
+    for r in list(g[2]):
+        if r.fid >> 24 == OWN and (r.fid & 0xFFFFFF) in INPA_CLONE and r.type in (b'SNDR', b'EXPL'):
+            c = Rec(); c.type = r.type; c.flags = r.flags; c.fid = (OWN << 24) | INPA_CLONE[r.fid & 0xFFFFFF]; c.rest = r.rest
+            sl = subs(r.body)
+            for x in sl:
+                if x[0] == b'EDID':
+                    e = x[1].split(b'\0')[0].decode('latin1')
+                    for a in ('zzzSekiro_', 'zzzsekiro_', 'zzz_MOD', 'zzz'):
+                        if e.startswith(a): e = e[len(a):]; break
+                    x[1] = ('NahIDWin_Inpa_' + e).encode('latin1') + b'\0'
+            c.body = pack(sl); g[2].append(c); _cl += 1
+assert _cl == len(INPA_CLONE), 'faltam registos Inpa para clonar: %d de %d' % (_cl, len(INPA_CLONE))
 allrecs = [r for g in groups for r in g[2]]
 own = {r.fid: r for r in allrecs if r.fid >> 24 == OWN}
 low = lambda f: f & 0xFFFFFF
@@ -167,6 +196,16 @@ for f in keep:
         sl = [s for s in sl if s[0] != b'MODT']
         r.body = pack(sl)
 
+# 0.50.2: simbolo/brilho do Perilous duravam 30 s (ficavam presos na cabeca do NPC): agora 2 s (a janela do aviso e 1,3 s)
+for f in keep:
+    r = byfid[f]
+    if r.type == b'SPEL' and low(f) in (0x841, 0x843):
+        sl = subs(r.body)
+        for x in sl:
+            if x[0] == b'EFIT':
+                mag, area, dur = struct.unpack('<fII', x[1][:12]); x[1] = struct.pack('<fII', mag, area, 2) + x[1][12:]
+        r.body = pack(sl)
+
 # escrever
 out_groups = []
 for label, tail, recs in groups:
@@ -184,7 +223,7 @@ sl = subs(tes4.body)
 for s in sl:
     if s[0] == b'HEDR':
         ver, cnt, nxt = struct.unpack('<fII', s[1]); s[1] = struct.pack('<fII', ver, nrec + len(out_groups), nxt)
-    if s[0] == b'SNAM': s[1] = b'NAH-I-D-WIN 0.50.0 - parry, postura, poise, Kocho. Sem scripts do Inpa.\0'
+    if s[0] == b'SNAM': s[1] = b'NAH-I-D-WIN 0.50.2 - parry, postura, poise, Kocho. Sem scripts do Inpa.\0'
 tes4.body = pack(sl)
 open(DST, 'wb').write(wrec(tes4) + buf)
 

@@ -89,6 +89,25 @@ namespace ParryCore
 		Unlock();
 	}
 
+	// v0.50.2: a janela do parry conta a partir do bloqueio que o JOGO aceitou (blockStart), nao do botao. O botao so abre a janela;
+	// quando o grafo aceita (60-125 ms depois) a janela recomeca nesse instante, se o aceite chegou logo a seguir ao clique.
+	inline void AnchorWindow(UInt32 actorId, DWORD now, DWORD maxLagMs)
+	{
+		Lock();
+		std::map<UInt32, ActorState>::iterator it = States().find(actorId);
+		if(it != States().end() && it->second.blockHeld && it->second.blockDownTick && (DWORD)(now - it->second.blockDownTick) <= maxLagMs)
+			it->second.blockDownTick = now;
+		Unlock();
+	}
+	// Fecha a janela (stagger, queda, bleedout...): so um novo clique aceite pelo jogo abre outra.
+	inline void CancelWindow(UInt32 actorId)
+	{
+		Lock();
+		std::map<UInt32, ActorState>::iterator it = States().find(actorId);
+		if(it != States().end()) it->second.blockDownTick = 0;
+		Unlock();
+	}
+
 	inline void OnBlockReleased(UInt32 actorId, DWORD now)
 	{
 		Lock();
@@ -180,7 +199,6 @@ namespace ParryCore
 		{
 			if(leftType == 10) return 0xE7415D;						// NahIDWin_shd_parry_success_sfx
 			if(rightWeaponType == 0) return 0xFE5A85;					// NahIDWin_fist_parry_success_sfx
-			if(rightWeaponType == 2) return 0xFBD282;					// NahIDWin_dag_parry_sfx
 			if(rightWeaponType == 4 || rightWeaponType == 6) return 0xF43A78;	// NahIDWin_blunt_parry_success_sfx
 			return 0x0012D0;											// NahIDWin_parry_success_sfx
 		}

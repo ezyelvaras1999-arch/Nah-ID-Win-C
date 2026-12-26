@@ -1,0 +1,34 @@
+NAH-I-D-WIN 0.50.2  (zip completo; substitui o 0.50.1)
+
+O QUE MUDOU
+1) ESTILO DOS EFEITOS (menu: aba Parry > "Estilo dos efeitos"; aplica-se logo, sem recarregar)
+   - Inpa Sekiro: sons e faiscas originais, tocados pela DLL (sem scripts):
+       parry = som "success" por classe de arma (escudo / maca-machado / punhos / generico); bloqueio = som normal;
+       faiscas do Inpa (3 no parry, 1 no bloqueio, versao _m no Deflect); quebra de postura; golpe mortal (KillMoveStart);
+       "mikiri" ao aparar um Perilous; alerta no inicio do combate; ressurreicao ao gastar uma vida extra.
+   - New (Parry for All): perfeito = ParryPerfect, parry normal = ParryNormal (escudo: ParryNormalShield); o bloqueio simples
+     fica com o som do jogo.
+   - Action: reservado (por agora usa o New).
+2) PERILOUS: so golpes fortes (attackPowerStart), um sorteio por golpe, um Perilous de cada vez (+ intervalo global).
+   Simbolo e brilho duram 2 s (antes 30 s e ficavam presos na cabeca).
+3) SINCRONIA DO BLOQUEIO/PARRY
+   - A janela do parry conta a partir do blockStart que o JOGO aceitou. Sem aceite = sem parry (magia na mao, no chao, em stagger).
+   - Qualquer interrupcao (stagger, recuo, queda, levantar, bleedout) fecha o estado de bloqueio e a janela.
+   - Se o jogo recusa o blockStart com o botao premido (ataque ainda a decorrer), a DLL reenvia-o a cada ~45 ms (max. 10) e tambem
+     quando o ataque acaba (attackStop/bashStop).
+   - Coisas que o SBF resolver depois ficam acima do vanilla (nao mexi nisso).
+4) Parry de punhal perfeito usa o som perfeito (antes usava o normal).
+5) Diagnostico limitado no log: "SYNC: ...", "inpa sound ...", "KOCHO passive fired: ...", "effects style".
+
+INSTALAR
+- Pacote privado: PACOTE_PRIVADO/NahIDWin_C_0.50.2 (ESP NOVO, patch killmove, e os assets do Inpa: sons, nifs, texturas). Sobrepor o NahIDWin C antigo
+  (a sua pasta Music/special pode ficar).
+- A DLL e os .pex vem do CI.
+
+NAO PROVADO (testar e mandar log)
+- Se o estilo Inpa toca todos os sons: se tocar, o caminho de som da DLL esta certo e o problema era dos .wav do Parry for All.
+- Se as faiscas do estilo Inpa aparecem (usam os nifs do Inpa); as do New (sparks.nif) continuam por confirmar.
+- Se o estilo New toca o parry normal e o perfeito diferentes.
+- Sincronia: procurar "SYNC:" no log (reenvios e interrupcoes).
+- Passivas do Kocho: procurar "KOCHO passive fired" (so dispara com nivel 2+ ou Sobrecarga).
+- O som do Perilous continua pelo mesmo caminho (ficheiro .wav directo), em qualquer estilo.

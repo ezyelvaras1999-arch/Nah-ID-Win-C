@@ -13,9 +13,6 @@ ObjectReference aimMarker
 Spell sp1
 Spell sp2
 Spell sp3
-Explosion exParryPerf
-Explosion exParryNorm
-Explosion exBlock
 float lastFxAt = 0.0
 
 Event OnInit()
@@ -49,7 +46,7 @@ float sInitAt = 0.0
 Function LateInit()
 	RegisterInputs()
 	ZeroVanillaCosts()
-	NahIDWinNative.Log("bridge 0.50.1: late init pass " + sInitStage)
+	NahIDWinNative.Log("bridge 0.50.2: late init pass " + sInitStage)
 EndFunction
 
 ; A DLL avisa quando um save e carregado: os registos de animacao perdem-se, entao registamos de novo.
@@ -105,7 +102,7 @@ Function OnNahLoad(string eventName, string strArg, float numArg, Form sender)
 	sInitStage = 2
 	RegisterInputs()
 	RegisterForSingleUpdate(0.5)
-	NahIDWinNative.Log("bridge 0.50.1: eventos de mod e de animacao registados")
+	NahIDWinNative.Log("bridge 0.50.2: eventos de mod e de animacao registados")
 	; o Inpa reaplica os Game Settings dele ao carregar (bloqueio dos NPCs a 0.60); depois disso repomos o valor escolhido no menu
 	Utility.Wait(8.0)
 	ApplyNpcBlock()
@@ -1222,53 +1219,68 @@ Function DoModelStagger(Actor victim, float mag, float dir, int packed, int kind
 EndFunction
 
 ; Faiscas e som do parry: formas proprias do NahIDWin.esp (os ficheiros .nif/.wav vem do pacote de efeitos).
+; v0.50.2: o estilo de efeitos vem na etiqueta (strArg). New/Modern (Parry for All): perfect / normal / block. Inpa: i_parry (3 faiscas), i_block, i_shield,
+; i_ward_parry (versao _m do Deflect), i_ward_block. A DLL escolhe a etiqueta pelo estilo do menu; aqui so se poe os efeitos na posicao que ela mandou.
+Function FxAt(ObjectReference mk, Actor victim, int localId)
+	Explosion e = Game.GetFormFromFile(localId, "NahIDWin.esp") as Explosion
+	if !e
+		return
+	endif
+	if mk
+		mk.PlaceAtMe(e)
+	else
+		victim.PlaceAtMe(e)
+	endif
+EndFunction
+
 Function OnNahParryFX(string eventName, string strArg, float numArg, Form sender)
 	Actor victim = sender as Actor
 	if !victim
 		victim = Game.GetPlayer()
 	endif
 	float nowT = Utility.GetCurrentRealTime()
-	if (nowT - lastFxAt) < 0.08 && strArg != "perfect"
+	if (nowT - lastFxAt) < 0.08 && strArg != "perfect" && strArg != "i_parry"
 		return
 	endif
 	lastFxAt = nowT
-	Explosion ex = None
-	if strArg == "perfect"
-		if !exParryPerf
-			exParryPerf = Game.GetFormFromFile(0x00F39874, "NahIDWin.esp") as Explosion
+	; a DLL manda a posicao das faiscas (no da arma/escudo) empacotada em numArg: dx+128 | (dy+128)*256 | dz*65536
+	int pk = numArg as int
+	ObjectReference mk = None
+	if pk >= 65536
+		Form xm = Game.GetForm(0x0000003B)
+		if xm
+			mk = victim.PlaceAtMe(xm)
 		endif
-		ex = exParryPerf
-	elseif strArg == "block"
-		if !exBlock
-			exBlock = Game.GetFormFromFile(0x00579A83, "NahIDWin.esp") as Explosion
-		endif
-		ex = exBlock
-	else
-		if !exParryNorm
-			exParryNorm = Game.GetFormFromFile(0x0014D503, "NahIDWin.esp") as Explosion
-		endif
-		ex = exParryNorm
 	endif
-	if ex
-		; v0.49.3: a DLL manda a posicao das faiscas (a frente do jogador, a altura do peito) empacotada em numArg: dx+128 | (dy+128)*256 | dz*65536
-		int pk = numArg as int
-		ObjectReference mk = None
-		if pk >= 65536
-			Form xm = Game.GetForm(0x0000003B)
-			if xm
-				mk = victim.PlaceAtMe(xm)
-			endif
-		endif
-		if mk
-			float fx = ((pk % 256) - 128) as float
-			float fy = (((pk / 256) % 256) - 128) as float
-			float fz = (pk / 65536) as float
-			mk.MoveTo(victim, fx, fy, fz, false)
-			mk.PlaceAtMe(ex)
-			mk.Delete()
-		else
-			victim.PlaceAtMe(ex)
-		endif
+	if mk
+		float fx = ((pk % 256) - 128) as float
+		float fy = (((pk / 256) % 256) - 128) as float
+		float fz = (pk / 65536) as float
+		mk.MoveTo(victim, fx, fy, fz, false)
+	endif
+	if strArg == "perfect"
+		FxAt(mk, victim, 0x00F39874)
+	elseif strArg == "block"
+		FxAt(mk, victim, 0x00579A83)
+	elseif strArg == "normal"
+		FxAt(mk, victim, 0x0014D503)
+	elseif strArg == "i_parry"
+		FxAt(mk, victim, 0x007F0101)
+		FxAt(mk, victim, 0x007F0102)
+		FxAt(mk, victim, 0x007F0103)
+	elseif strArg == "i_block"
+		FxAt(mk, victim, 0x007F0105)
+	elseif strArg == "i_shield"
+		FxAt(mk, victim, 0x007F0104)
+	elseif strArg == "i_ward_parry"
+		FxAt(mk, victim, 0x007F0106)
+		FxAt(mk, victim, 0x007F0107)
+		FxAt(mk, victim, 0x007F0108)
+	elseif strArg == "i_ward_block"
+		FxAt(mk, victim, 0x007F0109)
+	endif
+	if mk
+		mk.Delete()
 	endif
 EndFunction
 

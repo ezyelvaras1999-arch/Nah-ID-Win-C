@@ -286,6 +286,13 @@ namespace KhaosHost
 		return c;
 	}
 
+	// v0.50.2: estilo dos efeitos (sons, faiscas): aplica-se logo, sem recarregar
+	inline const char * const * ChoicesFxStyle()
+	{
+		static const char * c[] = { "Inpa Sekiro", "New (Parry for All)", "Action (soon)" };
+		return c;
+	}
+
 	inline const char * const * ChoicesStaggerMode()
 	{
 		static const char * cEn[] = { "Script (Papyrus)", "Native (DLL)" };
@@ -388,6 +395,7 @@ namespace KhaosHost
 		list.push_back({ 1, kToggle, Tr("Dispel effects on raise",   "Dissipar efeitos ao defender", "Disipar efectos al defender"), "Magic",    "DeflectDispelOnRaise",           0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kInt,    Tr("Deflect poise/posture return","Poise/postura devolvido",   "Poise/postura devuelto"),          "Magic",         "DeflectReflectPct",              0, 100, 5, 35, "%d%%", nullptr, 0, kActNone });
 		list.push_back({ 1, kFloat,  Tr("Stamina recovered on parry","Estamina recup. no parry",  "Estamina recup. en parry"),"Parry",         "DefenderStaminaRecoverFraction", 0.0f, 1.0f, 0.05f, 0.30f, "%.0f%%", nullptr, 0, kActNone });
+		list.push_back({ 1, kChoice, Tr("Effects style",             "Estilo dos efeitos",        "Estilo de efectos"),       "Effects",       "Style",                          0, 2, 1, 1, nullptr, ChoicesFxStyle(), 3, kActNone });
 		list.push_back({ 1, kToggle, Tr("Native sounds",             "Sons nativos",              "Sonidos nativos"),         "Parry",         "NativeSound",                    0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 		list.push_back({ 1, kToggle, Tr("Sparks (parry only)",       "Faiscas (so no parry)",     "Chispas (solo parry)"),    "Parry",         "Effects",                        0, 1, 1, 1, nullptr, nullptr, 0, kActNone });
 
